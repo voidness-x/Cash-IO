@@ -1,0 +1,62 @@
+name: Site CI — Landing Page Unit, Build, E2E & Security Audit
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'site/**'
+      - '.github/workflows/site_ci.yml'
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - 'site/**'
+      - '.github/workflows/site_ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site-verify:
+    name: Site Unit, Typecheck, Build, E2E & Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Unit Tests (Zero-Vite Guard & Logic)
+        run: npm run test:unit
+
+      - name: Run TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: Build Production Bundle
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Tests
+        run: npx playwright test
+
+      - name: Audit npm Dependencies (High & Critical)
+        run: npm audit --audit-level=high
