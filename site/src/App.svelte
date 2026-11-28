@@ -1,7 +1,11 @@
 <script lang="ts">
+  import Footer from './components/layout/Footer.svelte';
   import Navbar from './components/layout/Navbar.svelte';
-  import PhoneMockup from './components/phone/PhoneMockup.svelte';
+  import DownloadSection from './components/sections/DownloadSection.svelte';
   import HeroSection from './components/sections/HeroSection.svelte';
+  import PhoneShowcaseSection from './components/sections/PhoneShowcaseSection.svelte';
+  import SecuritySection from './components/sections/SecuritySection.svelte';
+  import TechStackSection from './components/sections/TechStackSection.svelte';
   import { createDemoController } from './lib/demo/demoScript';
   import { fetchLatestRelease, type ReleaseInfo } from './lib/releases/githubReleases';
   import { applyThemeToDocument, themeStore } from './lib/theme/themeStore.svelte';
@@ -9,6 +13,7 @@
   const demoController = createDemoController({ initialTab: 'home' });
 
   let release = $state<ReleaseInfo | null>(null);
+  let releaseLoading = $state<boolean>(true);
 
   $effect(() => {
     void themeStore.preset;
@@ -18,11 +23,17 @@
 
   $effect(() => {
     let cancelled = false;
-    fetchLatestRelease().then((info) => {
-      if (!cancelled) {
-        release = info;
-      }
-    });
+    fetchLatestRelease()
+      .then((info) => {
+        if (!cancelled) {
+          release = info;
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          releaseLoading = false;
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -34,13 +45,11 @@
 
   <main class="flex-1">
     <HeroSection {release} />
-
-    <section
-      id="demo"
-      aria-label="Interactive Cash-IO App Preview"
-      class="scroll-mt-24 px-4 sm:px-6 pb-20 flex flex-col items-center justify-center"
-    >
-      <PhoneMockup controller={demoController} theme={themeStore} />
-    </section>
+    <PhoneShowcaseSection controller={demoController} theme={themeStore} />
+    <TechStackSection />
+    <SecuritySection />
+    <DownloadSection {release} loading={releaseLoading} />
   </main>
+
+  <Footer />
 </div>
