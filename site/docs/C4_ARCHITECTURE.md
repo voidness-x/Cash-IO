@@ -1,7 +1,7 @@
 # C4 Architecture Specification — Cash-IO Landing Page (`site/`)
 
 **Document Status:** Phase 0 Architecture Baseline (Pre-Implementation)  
-**Repository:** `voidness-x/Cash-IO` (`d:\CashIO\.worktrees\feat-cashio-landing-site`)  
+**Repository:** `voidness-x/Cash-IO`  
 **Baseline Commit (`HEAD`):** `15e54b3`  
 **Branch:** `feat/cashio-landing-site`  
 **Audience:** Cash-IO maintainers, frontend/DevSecOps engineers, and release/infrastructure reviewers  
@@ -52,10 +52,10 @@ The **Cash-IO Landing Page & APK Distribution Site** (`site/`) is a 100% static 
 | External System | Responsibility | Integration Protocol |
 |---|---|---|
 | **Cloudflare DNS** | Authoritative DNS routing for the landing subdomain (`CNAME` -> `cname.vercel-dns.com`) with `Full (Strict)` SSL/TLS | DNS / HTTPS Edge |
-| **Vercel Static Hosting (Landing Project)** | Builds (`site/`, `npm run build` -> `site/dist`) and serves immutable static assets with strict security headers | HTTPS (TLS 1.3) |
+| **Vercel Static Hosting (Landing Project)** | Connected directly to `voidness-x/Cash-IO` via GitHub integration (`Root Directory: site` + Ignored Build Step); builds `site/dist` and serves immutable static assets with strict security headers | HTTPS (TLS 1.3) |
 | **GitHub Releases API** | Serves latest release metadata (`GET https://api.github.com/repos/voidness-x/Cash-IO/releases/latest`), including `tag_name`, `published_at`, `assets[].size`, and `assets[].digest` (`sha256:...`) | HTTPS REST JSON (read-only, unauthenticated client-side fetch) |
 | **GitHub Releases Binary Hosting** | Hosts signed release binaries (`cashio-<tag>-android.apk`, `cashio-<tag>-android-arm64.apk`) and `SHA256SUMS.txt` fallback checksums | HTTPS Direct Download (`github.com` / `objects.githubusercontent.com`) |
-| **GitHub Actions CI/CD** | Runs path-filtered `.github/workflows/site_ci.yml` on `site/**` changes and `.github/workflows/release_ota.yml` on release tags | Git / GitHub Workflows |
+| **GitHub Actions CI/CD** | Runs path-filtered `.github/workflows/site_ci.yml` verification on `site/**` changes and `.github/workflows/release_ota.yml` on release tags (does not trigger Vercel deploys) | Git / GitHub Workflows |
 
 ### 3.3 System Context Diagram (Level 1)
 
@@ -69,10 +69,11 @@ flowchart TD
     end
 
     cfDns["Cloudflare DNS\nCNAME subdomain to cname.vercel-dns.com\nTLS Full Strict"]
-    vercelSite["Separate Vercel Static Project\nHosts site/dist with CSP and HSTS"]
+    vercelSite["Separate Vercel Static Project\nGitHub integration (Root Directory: site)\nHosts site/dist with CSP and HSTS"]
+    ghRepo["GitHub Repository\nvoidness-x/Cash-IO Monorepo"]
     ghApi["GitHub Releases API\nGET /repos/voidness-x/Cash-IO/releases/latest\nMetadata + asset.digest SHA-256"]
     ghBin["GitHub Releases Binary Hosting\ncashio-tag-android.apk, arm64.apk,\nSHA256SUMS.txt"]
-    ghCi["Cash-IO Monorepo CI/CD\nsite_ci.yml and release_ota.yml"]
+    ghCi["Cash-IO Monorepo CI/CD\nsite_ci.yml (verify only) and release_ota.yml"]
 
     visitor -->|"1. Visits landing subdomain (HTTPS)"| cfDns
     cfDns -->|"2. Routes CNAME to Vercel edge"| vercelSite
@@ -80,9 +81,10 @@ flowchart TD
     visitor -->|"4. Interacts with phone demo and theme switcher"| cashioSite
     cashioSite -->|"5. Client-side read-only fetch (HTTPS JSON)"| ghApi
     visitor -->|"6. Downloads signed APK or SHA256SUMS.txt"| ghBin
-    maintainer -->|"7. Pushes site/** changes and release tags"| ghCi
-    ghCi -->|"8. Triggers isolated site/ deploy"| vercelSite
-    ghCi -->|"9. Publishes signed APKs and SHA256SUMS.txt"| ghBin
+    maintainer -->|"7. Pushes site/** changes and release tags"| ghRepo
+    ghRepo -->|"8. Triggers Vercel build via GitHub integration\n(Ignored Build Step checks site/)"| vercelSite
+    ghRepo -->|"9. Triggers site_ci.yml or release_ota.yml"| ghCi
+    ghCi -->|"10. Publishes signed APKs and SHA256SUMS.txt"| ghBin
 ```
 
 ---
@@ -98,9 +100,9 @@ flowchart TD
 | **Phone Mockup & Cursor Engine** | Svelte 5 state machine (`guided` vs `interactive`) + `Spring` cursor + GSAP `ScrollTrigger` | Renders 5 Cash-IO tabs (`Wallets`, `Budgets`, `Home`, `Insights`, `Settings`) with floating frosted pill dock and `0.955 -> 1.0` scale transition; hands control to visitor on pointer/keyboard input. |
 | **GitHub Releases Client** | Typed `fetch` client + `AbortController` timeout + origin pinning + `sessionStorage` cache | Queries `https://api.github.com/repos/voidness-x/Cash-IO/releases/latest`, parses `asset.digest` (`sha256:...`), validates download origins (`github.com` / `objects.githubusercontent.com`), and falls back to `SHA256SUMS.txt` / GitHub Releases URL on error or rate-limit. |
 | **Browser Storage (`sessionStorage` / `localStorage`)** | Web Storage API (ephemeral / local only) | `sessionStorage` caches release metadata to stay within GitHub's 60 req/hr unauthenticated limit; `localStorage` optionally remembers the chosen theme preset. |
-| **Separate Vercel Static Project** | Vercel Edge CDN configured via `site/vercel.json` (`Root Directory: site`) | Runs `npm run build`, publishes `site/dist`, enforces strict CSP, HSTS, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and immutable `/static/*` caching. |
+| **Separate Vercel Static Project** | Vercel Edge CDN configured via `site/vercel.json` (`Root Directory: site`) | Connected via GitHub repository integration (with Ignored Build Step `git diff HEAD^ HEAD --quiet -- site/`); runs `npm run build`, publishes `site/dist`, enforces strict CSP, HSTS, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and immutable `/static/*` caching. |
 | **Cloudflare DNS Edge** | Cloudflare `CNAME` (`<subdomain>` -> `cname.vercel-dns.com`), SSL/TLS `Full (Strict)` | Terminates/validates TLS and resolves the custom subdomain to Vercel without impacting the root Flutter Web project. |
-| **Cash-IO Monorepo CI (`site_ci.yml`)** | GitHub Actions (`paths: ['site/**']`) + `node:test`/`tsx` + Playwright | Runs unit tests, Rsbuild production build, Playwright E2E/a11y checks, zero-Vite lockfile verification, and `npm audit`. |
+| **Cash-IO Monorepo CI (`site_ci.yml`)** | GitHub Actions (`paths: ['site/**']`) + `node:test`/`tsx` + Playwright | Runs verification only (unit tests, Rsbuild production build check, Playwright E2E/a11y checks, zero-Vite lockfile verification, and `npm audit`); does not trigger Vercel deploys. |
 
 ### 4.2 Container Diagram (Level 2)
 
@@ -122,7 +124,8 @@ flowchart TD
 
     ghApi["GitHub Releases API\nhttps://api.github.com/repos/voidness-x/Cash-IO/releases/latest"]
     ghReleaseFiles["GitHub Releases Binary Hosting\ncashio-tag-android.apk\ncashio-tag-android-arm64.apk\nSHA256SUMS.txt"]
-    siteCi["Cash-IO Monorepo CI\n.github/workflows/site_ci.yml\nPath filter: site/**"]
+    ghRepo["GitHub Repository\nvoidness-x/Cash-IO (site/**)"]
+    siteCi["Cash-IO Monorepo CI\n.github/workflows/site_ci.yml\nVerification only (node:test, Rsbuild, Playwright, zero-Vite, audit)"]
 
     visitor -->|"HTTPS GET /"| cfEdge
     cfEdge -->|"HTTPS Proxy / CNAME"| vercelProj
@@ -137,8 +140,9 @@ flowchart TD
     ghClient -->|"GET /releases/latest (HTTPS JSON)"| ghApi
     visitor -->|"Direct APK & SHA256SUMS.txt download"| ghReleaseFiles
 
-    maintainer -->|"git push site/**"| siteCi
-    siteCi -->|"Runs node:test, Rsbuild, Playwright, zero-Vite check"| vercelProj
+    maintainer -->|"git push site/**"| ghRepo
+    ghRepo -->|"Triggers path-filtered CI (site/**)"| siteCi
+    ghRepo -->|"GitHub integration + Ignored Build Step\n(git diff HEAD^ HEAD --quiet -- site/)"| vercelProj
 ```
 
 ---
@@ -170,19 +174,20 @@ sequenceDiagram
     Client->>Cache: Read cached release entry
     alt Fresh cache hit
         Cache-->>Client: Return validated ReleaseMetadata
+        Client-->>Hub: Render Universal & ARM64 toggle + size + SHA-256
     else Cache miss or expired
         Client->>GHApi: GET /repos/voidness-x/Cash-IO/releases/latest
         alt 200 OK & valid schema
             GHApi-->>Client: tag_name, published_at, assets[] (digest, size, url)
             Client->>Client: Pin URL origin & parse sha256 digest
             Client->>Cache: Store normalized ReleaseMetadata
+            Client-->>Hub: Render Universal & ARM64 toggle + size + SHA-256
         else Timeout / 403 rate limit / network error
-            Client-->>Hub: Return static fallback URL (/releases/latest)
+            Client-->>Hub: Render static fallback links (/releases/latest & SHA256SUMS.txt)
         end
     end
-    Client-->>Hub: Render Universal & ARM64 toggle + size + SHA-256
-    Visitor->>Hub: Selects Universal or ARM64 & clicks Download
-    Hub->>GHBin: Navigate to pinned .apk URL (or SHA256SUMS.txt)
+    Visitor->>Hub: Selects Universal, ARM64, or fallback link
+    Hub->>GHBin: Navigate to pinned .apk URL or /releases/latest
 ```
 
 ### 5.2 Theme Synchronization & Scroll-Pinned Interactive Phone Demo
