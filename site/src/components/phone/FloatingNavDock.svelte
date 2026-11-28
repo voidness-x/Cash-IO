@@ -11,6 +11,7 @@
   let { activeTab, onSelect, reducedMotion = false }: Props = $props();
 
   const isHomeActive = $derived(activeTab === 'home');
+  const tabRefs: Array<HTMLButtonElement | null> = [];
 
   function handleKeydown(event: KeyboardEvent, currentIndex: number): void {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -20,6 +21,7 @@
     const nextTab = DOCK_TABS[nextIndex];
     if (nextTab) {
       onSelect(nextTab.id);
+      tabRefs[nextIndex]?.focus();
     }
   }
 </script>
@@ -42,6 +44,7 @@
     {@const isSelected = activeTab === tab.id}
     {@const isCenter = tab.id === 'home'}
     <button
+      bind:this={tabRefs[index]}
       type="button"
       role="tab"
       aria-selected={isSelected}

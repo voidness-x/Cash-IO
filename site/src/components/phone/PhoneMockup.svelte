@@ -28,6 +28,9 @@
   let reducedMotion = $state<boolean>(false);
 
   const snapshot = $derived<DemoSnapshot>(subscribedSnapshot ?? controller.getSnapshot());
+  const mode = $derived(snapshot.mode);
+  const isInstant = $derived(snapshot.cursor.instant);
+  const activeChapterId = $derived(snapshot.activeChapterId);
 
   $effect(() => {
     subscribedSnapshot = controller.getSnapshot();
@@ -52,12 +55,12 @@
   });
 
   $effect(() => {
-    if (!autoPlay || snapshot.mode !== 'guided' || snapshot.cursor.instant) {
+    if (!autoPlay || mode !== 'guided' || isInstant) {
       return;
     }
 
     const chapter =
-      DEMO_CHAPTERS.find((item) => item.id === snapshot.activeChapterId) ?? DEMO_CHAPTERS[0];
+      DEMO_CHAPTERS.find((item) => item.id === activeChapterId) ?? DEMO_CHAPTERS[0];
     if (!chapter || chapter.cursorPath.length <= 1) return;
 
     let stepIndex = 0;

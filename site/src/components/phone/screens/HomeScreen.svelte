@@ -214,6 +214,7 @@
       {@const isExpanded = expandedTxId === tx.id}
       <button
         type="button"
+        aria-expanded={isExpanded}
         onclick={() => {
           expandedTxId = isExpanded ? null : tx.id;
         }}

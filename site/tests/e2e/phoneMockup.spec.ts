@@ -111,4 +111,36 @@ test.describe('Cash-IO Interactive Phone Mockup', () => {
     );
     expect(pageErrors).toEqual([]);
   });
+
+  test('guided cursor autoplay advances through multiple steps beyond step 1', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/');
+
+    const cursor = page.getByTestId('guided-cursor');
+    await expect(cursor).toBeVisible();
+
+    // Home chapter path: step 0 (y=24) -> step 1 (y=58, 650ms) -> step 2 (y=74, +900ms)
+    // Verify cursor first advances past step 0 into step 1 (>= 45%), then advances past step 1 into step 2 (>= 68%)
+    await expect
+      .poll(
+        async () =>
+          cursor.evaluate((el) => Number.parseFloat((el as HTMLElement).style.top || '0')),
+        { timeout: 3000 }
+      )
+      .toBeGreaterThanOrEqual(45);
+
+    await expect
+      .poll(
+        async () =>
+          cursor.evaluate((el) => Number.parseFloat((el as HTMLElement).style.top || '0')),
+        { timeout: 4000 }
+      )
+      .toBeGreaterThanOrEqual(68);
+
+    expect(pageErrors).toEqual([]);
+  });
 });
