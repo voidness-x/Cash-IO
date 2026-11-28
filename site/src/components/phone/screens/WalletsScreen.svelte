@@ -29,7 +29,7 @@
       style="
         background-color: var(--bg-surface);
         border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-        color: var(--accent-light);
+        color: var(--accent);
       "
     >
       USD · EUR · IQD
@@ -113,7 +113,7 @@
               class="w-9 h-9 rounded-[12px] flex items-center justify-center font-display text-[11px] font-extrabold shrink-0"
               style="
                 background-color: var(--bg-elevated);
-                color: var(--accent-light);
+                color: var(--accent);
               "
             >
               {wallet.currency}

@@ -61,10 +61,10 @@ git diff HEAD^ HEAD --quiet -- .
 ```
 
 - When **Root Directory** is `site`, `.` scopes the diff to `site/`.
-- If you prefer an explicit repo-relative path check (or run from repo root), use:
+- If you prefer an explicit repo-relative path check that is independent of working directory, use:
 
 ```bash
-git diff HEAD^ HEAD --quiet -- site/
+git diff HEAD^ HEAD --quiet -- ':(top)site/'
 ```
 
 ### B. Existing Flutter Web Vercel Project (Root `vercel.json`)

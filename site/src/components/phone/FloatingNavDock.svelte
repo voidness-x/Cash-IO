@@ -29,7 +29,7 @@
 <div
   role="tablist"
   aria-label="Cash-IO Navigation"
-  class="floating-dock relative flex items-center justify-between h-[62px] px-1.5 rounded-[26px] border transition-all duration-200"
+  class="floating-dock relative flex items-center justify-between h-[62px] px-1.5 rounded-[26px] border transition-[border-color,box-shadow,background-color] duration-200"
   style="
     background-color: var(--bg-glass, rgba(22, 29, 43, 0.88));
     border-color: {isHomeActive
@@ -87,7 +87,7 @@
           aria-hidden="true"
           class="transition-transform duration-150"
           class:scale-105={isSelected}
-          style="color: {isSelected ? 'var(--accent-light)' : 'var(--text-muted)'};"
+          style="color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};"
         >
           <rect
             x="2.5"
@@ -114,7 +114,7 @@
           aria-hidden="true"
           class="transition-transform duration-150"
           class:scale-105={isSelected}
-          style="color: {isSelected ? 'var(--accent-light)' : 'var(--text-muted)'};"
+          style="color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};"
         >
           <path
             d="M12 3.5V12H20.5C20.5 16.69 16.69 20.5 12 20.5C7.31 20.5 3.5 16.69 3.5 12C3.5 7.31 7.31 3.5 12 3.5Z"
@@ -138,7 +138,7 @@
           aria-hidden="true"
           class="transition-transform duration-150"
           class:scale-105={isSelected}
-          style="color: {isSelected ? 'var(--accent-light)' : 'var(--text-muted)'};"
+          style="color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};"
         >
           <path
             d="M4 17.5L9.2 12.3L13 15.6L20 7.5"
@@ -164,7 +164,7 @@
           aria-hidden="true"
           class="transition-transform duration-150"
           class:scale-105={isSelected}
-          style="color: {isSelected ? 'var(--accent-light)' : 'var(--text-muted)'};"
+          style="color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};"
         >
           <path
             d="M4 7H14M18 7H20M4 12H8M12 12H20M4 17H13M17 17H20"

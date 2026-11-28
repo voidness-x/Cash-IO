@@ -11,6 +11,7 @@ const PINNED_DOWNLOAD_PREFIX = `https://github.com/${GITHUB_REPO}/releases/downl
 const PINNED_RELEASE_PAGE_PREFIX = `https://github.com/${GITHUB_REPO}/releases/`;
 const SHA256_DIGEST_RE = /^sha256:([a-f0-9]{64})$/i;
 const HEX64_RE = /^[a-f0-9]{64}$/;
+const CONTROL_OR_SPACE_RE = /[\u0000-\u0020\u007F]/;
 
 export type ApkVariant = 'universal' | 'arm64';
 
@@ -117,7 +118,7 @@ function isPinnedGitHubUrl(
   requiredPrefix: string,
   minSuffixSegments: number
 ): url is string {
-  if (typeof url !== 'string' || url !== url.trim()) return false;
+  if (typeof url !== 'string' || url !== url.trim() || CONTROL_OR_SPACE_RE.test(url)) return false;
   if (!url.startsWith(requiredPrefix)) return false;
   if (url.includes('?') || url.includes('#') || url.includes('\\')) return false;
 

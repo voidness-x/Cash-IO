@@ -84,7 +84,7 @@
           style="
             background-color: var(--bg-surface);
             border-color: var(--border-highlight, var(--accent));
-            color: var(--accent-light, var(--accent));
+            color: var(--accent);
           "
         >
           <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
@@ -163,7 +163,7 @@
                   style="
                     background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
                     border-color: var(--border-highlight, var(--accent));
-                    color: var(--accent-light, var(--accent));
+                    color: var(--accent);
                   "
                 >
                   {#if pillar.id === 'invariant'}
@@ -240,7 +240,7 @@
                 style="
                   background-color: var(--bg-elevated);
                   border-color: var(--border-highlight, var(--accent));
-                  color: var(--accent-light, var(--accent));
+                  color: var(--accent);
                 "
               >
                 {pillar.callout}

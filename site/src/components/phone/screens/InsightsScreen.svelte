@@ -72,7 +72,7 @@
         fill="none"
         aria-hidden="true"
         class="shrink-0"
-        style="color: var(--accent-light);"
+        style="color: var(--accent);"
       >
         <rect x="6" y="6" width="12" height="12" rx="2.5" stroke="currentColor" stroke-width="1.9" />
         <path
@@ -86,7 +86,7 @@
         Zero-Telemetry · On-Device
       </span>
     </div>
-    <span class="text-[10px] font-bold shrink-0" style="color: var(--accent-light);">
+    <span class="text-[10px] font-bold shrink-0" style="color: var(--accent);">
       0 KB Sent
     </span>
   </div>
@@ -110,7 +110,7 @@
         class="text-[10px] font-bold px-2 py-0.5 rounded-full"
         style="
           background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-          color: var(--accent-light);
+          color: var(--accent);
         "
       >
         {activeRunway.tier}
@@ -128,7 +128,7 @@
 
     <div class="w-full h-2 rounded-full overflow-hidden" style="background-color: var(--bg-elevated);">
       <div
-        class="h-full rounded-full transition-all duration-300"
+        class="h-full rounded-full transition-[width] duration-300"
         style="width: {activeRunway.pct}%; background-color: var(--status-income);"
       ></div>
     </div>
@@ -142,7 +142,7 @@
           ? 'var(--status-income)'
           : card.severity === 'warning'
             ? 'var(--status-expense)'
-            : 'var(--accent-light)'}
+            : 'var(--accent)'}
       <article
         class="rounded-[15px] p-3 border"
         style="

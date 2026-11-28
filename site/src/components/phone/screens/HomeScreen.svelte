@@ -98,7 +98,7 @@
         class="text-[10px] font-bold px-2 py-0.5 rounded-full"
         style="
           background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-          color: var(--accent-light);
+          color: var(--accent);
         "
       >
         3 Vaults · Σ=0
@@ -163,7 +163,7 @@
         <span class="text-[10px] font-semibold" style="color: var(--text-secondary);">
           10-Day Cashflow Velocity
         </span>
-        <span class="text-[10px] font-bold" style="color: var(--accent-light);">
+        <span class="text-[10px] font-bold" style="color: var(--accent);">
           +28.4%
         </span>
       </div>
@@ -204,7 +204,7 @@
       >
         Recent Balanced Postings
       </h2>
-      <span class="text-[10px] font-semibold" style="color: var(--accent-light);">
+      <span class="text-[10px] font-semibold" style="color: var(--accent);">
         Double-Entry
       </span>
     </div>
@@ -241,7 +241,7 @@
                   class="inline-flex items-center justify-center w-4 h-4 rounded-full shrink-0"
                   style="
                     background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-                    color: var(--accent-light);
+                    color: var(--accent);
                   "
                 >
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -280,7 +280,7 @@
               class="text-[9px] font-bold px-1.5 py-0.5 rounded-md"
               style="
                 background-color: var(--bg-elevated);
-                color: var(--accent-light);
+                color: var(--accent);
               "
             >
               Σ=0

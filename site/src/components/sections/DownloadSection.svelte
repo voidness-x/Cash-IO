@@ -66,18 +66,22 @@
       : null
   );
 
-  const primaryDownloadHref = $derived(activeArtifact?.downloadUrl ?? FALLBACK_RELEASE_URL);
-  const secondaryReleasesHref = $derived(release?.releaseUrl ?? FALLBACK_RELEASE_URL);
-  const sha256Command = $derived(
-    activeArtifact?.sha256
-      ? `echo '${activeArtifact.sha256}  ${activeArtifact.filename}' | sha256sum -c -`
-      : null
+  const primaryDownloadHref = $derived(
+    activeArtifact ? activeArtifact.downloadUrl : FALLBACK_RELEASE_URL
   );
+  const secondaryReleasesHref = $derived(release?.releaseUrl ?? FALLBACK_RELEASE_URL);
+  const sha256Command = $derived.by(() => {
+    const artifact = activeArtifact;
+    return artifact && artifact.sha256
+      ? `echo '${artifact.sha256}  ${artifact.filename}' | sha256sum -c -`
+      : null;
+  });
 
   $effect(() => {
     // Reset copy feedback whenever variant or release changes
     void effectiveVariant;
-    void activeArtifact?.sha256;
+    const artifact = activeArtifact;
+    void (artifact ? artifact.sha256 : null);
     copiedSha = false;
   });
 
@@ -90,7 +94,8 @@
   });
 
   async function handleCopySha256(): Promise<void> {
-    const hash = activeArtifact?.sha256;
+    const artifact = activeArtifact;
+    const hash = artifact ? artifact.sha256 : null;
     if (!hash || typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
       return;
     }
@@ -141,7 +146,7 @@
         style="
           background-color: var(--bg-surface);
           border-color: var(--border-highlight, var(--accent));
-          color: var(--accent-light, var(--accent));
+          color: var(--accent);
         "
       >
         <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
@@ -185,7 +190,7 @@
             style="
               background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
               border-color: var(--border-highlight, var(--accent));
-              color: var(--accent-light, var(--accent));
+              color: var(--accent);
             "
           >
             {versionLabel}
@@ -311,7 +316,7 @@
                 <span
                   data-testid="download-size"
                   class="font-mono font-semibold"
-                  style="color: var(--accent-light, var(--accent));"
+                  style="color: var(--accent);"
                 >
                   {formattedSize}
                 </span>
@@ -371,7 +376,7 @@
                   rel="noopener noreferrer"
                   data-testid="checksums-link"
                   class="text-xs font-mono font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                  style="color: var(--accent-light, var(--accent));"
+                  style="color: var(--accent);"
                 >
                   SHA256SUMS.txt
                 </a>
@@ -519,7 +524,7 @@
               style="
                 background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
                 border-color: var(--border-highlight, var(--accent));
-                color: var(--accent-light, var(--accent));
+                color: var(--accent);
               "
             >
               {item.step}

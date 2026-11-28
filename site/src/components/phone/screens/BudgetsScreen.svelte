@@ -23,7 +23,7 @@
       class="text-[10px] font-bold px-2.5 py-1 rounded-full"
       style="
         background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-        color: var(--accent-light);
+        color: var(--accent);
       "
     >
       50/30/20
@@ -47,7 +47,7 @@
               class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md"
               style="
                 background-color: var(--bg-elevated);
-                color: var(--accent-light);
+                color: var(--accent);
               "
             >
               {item.bucket}
@@ -66,7 +66,7 @@
           style="background-color: var(--bg-elevated);"
         >
           <div
-            class="h-full rounded-full transition-all duration-300"
+            class="h-full rounded-full transition-[width] duration-300"
             style="
               width: {pct}%;
               background-color: {item.bucket === 'Savings'
@@ -93,7 +93,7 @@
   >
     <div class="flex items-center justify-between gap-2 mb-2">
       <div>
-        <div class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent-light);">
+        <div class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent);">
           Locked Goal Vault
         </div>
         <div class="font-display text-sm font-bold" style="color: var(--text-primary);">

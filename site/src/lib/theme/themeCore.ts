@@ -190,6 +190,7 @@ export function createThemeController(storage?: ThemeStorage): ThemeController {
       persistState(storage, activePreset.id, activeMode);
     },
     setMode(mode: ThemeMode): void {
+      if (mode !== 'dark' && mode !== 'light') return;
       activeMode = mode;
       persistState(storage, activePreset.id, activeMode);
     },

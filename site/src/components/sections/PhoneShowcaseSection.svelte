@@ -1,18 +1,13 @@
 <script lang="ts">
-  import gsap from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import {
     DEMO_CHAPTERS,
     type DemoController,
     type DemoSnapshot,
     type PhoneTabId,
   } from '../../lib/demo/demoScript';
+  import { loadGsapScrollTrigger } from '../../lib/motion/loadScrollTrigger';
   import type { ThemeController } from '../../lib/theme/themeCore';
   import PhoneMockup from '../phone/PhoneMockup.svelte';
-
-  if (typeof window !== 'undefined') {
-    gsap.registerPlugin(ScrollTrigger);
-  }
 
   interface Props {
     controller: DemoController;
@@ -46,44 +41,53 @@
     );
     if (cards.length === 0) return;
 
-    const mm = gsap.matchMedia();
+    let cancelled = false;
+    let mm: { revert: () => void } | undefined;
 
-    mm.add('(min-width: 1024px)', () => {
-      for (const card of cards) {
-        const chapterId = card.dataset.chapterId as PhoneTabId | undefined;
-        if (!chapterId) continue;
+    void loadGsapScrollTrigger().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
 
-        ScrollTrigger.create({
-          trigger: card,
-          start: 'top 35%',
-          end: 'bottom 35%',
-          onEnter: () => controller.setChapter(chapterId),
-          onEnterBack: () => controller.setChapter(chapterId),
-        });
-      }
-    });
+      const matchMedia = gsap.matchMedia();
+      mm = matchMedia;
 
-    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-      for (const card of cards) {
-        gsap.fromTo(
-          card,
-          { y: 16 },
-          {
-            y: 0,
-            duration: 0.45,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: card,
-              start: 'top 88%',
-              once: true,
-            },
-          }
-        );
-      }
+      matchMedia.add('(min-width: 1024px)', () => {
+        for (const card of cards) {
+          const chapterId = card.dataset.chapterId as PhoneTabId | undefined;
+          if (!chapterId) continue;
+
+          ScrollTrigger.create({
+            trigger: card,
+            start: 'top 35%',
+            end: 'bottom 35%',
+            onEnter: () => controller.setChapter(chapterId),
+            onEnterBack: () => controller.setChapter(chapterId),
+          });
+        }
+      });
+
+      matchMedia.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+        for (const card of cards) {
+          gsap.fromTo(
+            card,
+            { y: 16 },
+            {
+              y: 0,
+              duration: 0.45,
+              ease: 'power2.out',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 88%',
+                once: true,
+              },
+            }
+          );
+        }
+      });
     });
 
     return () => {
-      mm.revert();
+      cancelled = true;
+      mm?.revert();
     };
   });
 
@@ -109,7 +113,7 @@
         style="
           background-color: var(--bg-surface);
           border-color: var(--border-highlight, var(--accent));
-          color: var(--accent-light, var(--accent));
+          color: var(--accent);
         "
       >
         <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
@@ -177,7 +181,7 @@
           >
             <p
               class="text-xs font-bold uppercase tracking-[0.12em]"
-              style="color: var(--accent-light, var(--accent));"
+              style="color: var(--accent);"
             >
               {activeChapter.badge}
             </p>
@@ -241,7 +245,7 @@
                 <div class="flex items-center justify-between gap-3">
                   <span
                     class="text-xs font-bold uppercase tracking-[0.12em]"
-                    style="color: {isSelected ? 'var(--accent-light, var(--accent))' : 'var(--text-muted)'};"
+                    style="color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};"
                   >
                     {chapter.badge}
                   </span>
@@ -255,7 +259,7 @@
                     style="
                       background-color: {isSelected ? 'var(--accent-soft, rgba(157, 141, 241, 0.16))' : 'transparent'};
                       border-color: {isSelected ? 'var(--border-highlight, var(--accent))' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
-                      color: {isSelected ? 'var(--accent-light, var(--accent))' : 'var(--text-muted)'};
+                      color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};
                     "
                   >
                     <span
@@ -326,7 +330,7 @@
                   "
                 >
                   <span>Chapter 0{idx + 1} / 0{DEMO_CHAPTERS.length}</span>
-                  <span style="color: {isSelected ? 'var(--accent-light, var(--accent))' : 'var(--text-muted)'};">
+                  <span style="color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};">
                     {isSelected ? 'Synced with phone preview' : 'Click or scroll to inspect'}
                   </span>
                 </div>

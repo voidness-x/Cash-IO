@@ -112,7 +112,7 @@
       role="dialog"
       aria-label="Cash-IO Theme Studio"
       data-testid="theme-switcher-popover"
-      class="fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-[392px] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-[20px] border p-4 shadow-2xl z-50"
+      class="fixed inset-x-3 top-[6.75rem] max-h-[calc(100vh-7.5rem)] md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2.5 md:w-[392px] md:max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-[20px] border p-4 shadow-2xl z-50"
       style="
         background-color: var(--bg-glass, var(--bg-surface));
         backdrop-filter: blur(18px);

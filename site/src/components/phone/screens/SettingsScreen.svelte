@@ -34,7 +34,7 @@
       style="
         background-color: var(--bg-surface);
         border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-        color: var(--accent-light);
+        color: var(--accent);
       "
     >
       SQLCipher v4
@@ -56,7 +56,7 @@
       >
         Multi-Vault Switcher
       </span>
-      <span class="text-[10px] font-semibold" style="color: var(--accent-light);">
+      <span class="text-[10px] font-semibold" style="color: var(--accent);">
         Isolated Keys
       </span>
     </div>
@@ -173,7 +173,7 @@
         class="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0"
         style="
           background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-          color: var(--accent-light);
+          color: var(--accent);
         "
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -206,7 +206,7 @@
       class="font-display text-[11px] font-bold px-2 py-1 rounded-full shrink-0"
       style="
         background-color: var(--bg-elevated);
-        color: var(--accent-light);
+        color: var(--accent);
       "
     >
       v3.3.0 • Verified

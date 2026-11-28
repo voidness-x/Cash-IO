@@ -132,6 +132,19 @@ describe('Cash-IO themeCore controller', () => {
     assert.equal(storage.getItem(THEME_STORAGE_KEY), beforeRaw);
   });
 
+  it('ignores setMode with invalid runtime values as a safe no-op', () => {
+    const storage = createMemoryStorage();
+    const controller = createThemeController(storage);
+    controller.setMode('light');
+    const beforeRaw = storage.getItem(THEME_STORAGE_KEY);
+
+    for (const invalid of ['sepia', '', null, undefined, 123]) {
+      controller.setMode(invalid as unknown as 'dark' | 'light');
+      assert.equal(controller.mode, 'light');
+      assert.equal(storage.getItem(THEME_STORAGE_KEY), beforeRaw);
+    }
+  });
+
   it('silently falls back to indigo_obsidian dark when storage holds corrupt JSON, unknown presetId, or invalid mode', () => {
     const corruptCases = [
       '{bad json',

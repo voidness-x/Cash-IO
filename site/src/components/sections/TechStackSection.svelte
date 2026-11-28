@@ -1,10 +1,5 @@
 <script lang="ts">
-  import gsap from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-  if (typeof window !== 'undefined') {
-    gsap.registerPlugin(ScrollTrigger);
-  }
+  import { loadGsapScrollTrigger } from '../../lib/motion/loadScrollTrigger';
 
   interface StackItem {
     id: 'flutter' | 'rust' | 'sqlite' | 'shorebird' | 'github-actions';
@@ -95,31 +90,41 @@
   $effect(() => {
     if (typeof window === 'undefined' || !gridEl) return;
 
-    const cards = Array.from(gridEl.querySelectorAll<HTMLElement>('[data-stack-card]'));
+    const triggerEl = gridEl;
+    const cards = Array.from(triggerEl.querySelectorAll<HTMLElement>('[data-stack-card]'));
     if (cards.length === 0) return;
 
-    const mm = gsap.matchMedia();
+    let cancelled = false;
+    let mm: { revert: () => void } | undefined;
 
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.fromTo(
-        cards,
-        { y: 18 },
-        {
-          y: 0,
-          duration: 0.45,
-          stagger: 0.06,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: gridEl,
-            start: 'top 85%',
-            once: true,
-          },
-        }
-      );
+    void loadGsapScrollTrigger().then(({ gsap }) => {
+      if (cancelled) return;
+
+      const matchMedia = gsap.matchMedia();
+      mm = matchMedia;
+
+      matchMedia.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          cards,
+          { y: 18 },
+          {
+            y: 0,
+            duration: 0.45,
+            stagger: 0.06,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: triggerEl,
+              start: 'top 85%',
+              once: true,
+            },
+          }
+        );
+      });
     });
 
     return () => {
-      mm.revert();
+      cancelled = true;
+      mm?.revert();
     };
   });
 </script>
@@ -138,7 +143,7 @@
         style="
           background-color: var(--bg-surface);
           border-color: var(--border-highlight, var(--accent));
-          color: var(--accent-light, var(--accent));
+          color: var(--accent);
         "
       >
         <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
@@ -180,7 +185,7 @@
         </span>
         <span
           class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold"
-          style="color: var(--accent-light, var(--accent));"
+          style="color: var(--accent);"
         >
           <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
           100% Local Execution Boundary
@@ -199,7 +204,7 @@
             <div class="flex items-center justify-between gap-2">
               <span
                 class="text-[11px] font-mono font-bold"
-                style="color: var(--accent-light, var(--accent));"
+                style="color: var(--accent);"
               >
                 {stage.step} · {stage.layer}
               </span>
@@ -264,7 +269,7 @@
                 style="
                   background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
                   border-color: var(--border-highlight, var(--accent));
-                  color: var(--accent-light, var(--accent));
+                  color: var(--accent);
                 "
               >
                 {#if item.id === 'flutter'}
