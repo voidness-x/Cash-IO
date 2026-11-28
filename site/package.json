@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "rsbuild dev --port 4173",
     "build": "rsbuild build",
-    "preview": "rsbuild preview --port 4173",
+    "preview": "rsbuild preview --host 127.0.0.1 --port 4173",
     "test:unit": "node --import tsx --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

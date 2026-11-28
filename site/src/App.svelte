@@ -1,21 +1,24 @@
 <script lang="ts">
-  const appName = 'Cash-IO';
+  import CashIOLogo from './components/brand/CashIOLogo.svelte';
+  import PhoneMockup from './components/phone/PhoneMockup.svelte';
+  import { createDemoController } from './lib/demo/demoScript';
+  import { applyThemeToDocument, themeStore } from './lib/theme/themeStore.svelte';
+
+  const demoController = createDemoController({ initialTab: 'home' });
+
+  $effect(() => {
+    void themeStore.preset;
+    void themeStore.mode;
+    applyThemeToDocument(document.documentElement, themeStore);
+  });
 </script>
 
 <main
-  class="min-h-screen bg-bg-primary text-text-primary flex flex-col items-center justify-center px-6 py-16"
+  class="min-h-screen bg-bg-primary text-text-primary flex flex-col items-center justify-center gap-6 px-4 py-10"
 >
-  <div
-    class="max-w-xl w-full rounded-[var(--radius-lg)] bg-bg-surface border border-bg-elevated p-8 text-center shadow-2xl"
-  >
-    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-accent-light mb-3">
-      Air-Gapped · Zero-Knowledge · Double-Entry
-    </p>
-    <h1 class="font-display text-4xl font-bold tracking-tight text-text-primary mb-4">
-      {appName}
-    </h1>
-    <p class="text-base text-text-secondary leading-relaxed">
-      Zero-knowledge personal finance built on an encrypted, offline-first Rust double-entry ledger.
-    </p>
-  </div>
+  <header class="flex flex-col items-center text-center gap-2">
+    <CashIOLogo size="lg" showSubtitle={true} />
+  </header>
+
+  <PhoneMockup controller={demoController} theme={themeStore} />
 </main>
