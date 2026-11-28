@@ -70,7 +70,7 @@
   const secondaryReleasesHref = $derived(release?.releaseUrl ?? FALLBACK_RELEASE_URL);
   const sha256Command = $derived(
     activeArtifact?.sha256
-      ? `echo "${activeArtifact.sha256}  ${activeArtifact.filename}" | sha256sum -c -`
+      ? `echo '${activeArtifact.sha256}  ${activeArtifact.filename}' | sha256sum -c -`
       : null
   );
 
@@ -91,11 +91,11 @@
 
   async function handleCopySha256(): Promise<void> {
     const hash = activeArtifact?.sha256;
-    if (!hash) return;
+    if (!hash || typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return;
+    }
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(hash);
-      }
+      await navigator.clipboard.writeText(hash);
       copiedSha = true;
       if (copyTimer !== undefined) {
         clearTimeout(copyTimer);
@@ -233,7 +233,7 @@
                 border-color: {effectiveVariant === 'universal' ? 'var(--accent)' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
               "
             >
-              <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center justify-between gap-2">
                 <span
                   class="font-display text-sm sm:text-base font-extrabold"
                   style="color: var(--text-primary);"
@@ -249,10 +249,10 @@
                 >
                   Recommended
                 </span>
-              </div>
-              <p class="mt-1 text-xs" style="color: var(--text-secondary);">
-                Works on all Android ARM64, ARMv7 & x86_64 devices
-              </p>
+              </span>
+              <span class="block mt-1 text-xs" style="color: var(--text-secondary);">
+                Works on all Android ARM64, ARMv7 &amp; x86_64 devices
+              </span>
             </button>
 
             <button
@@ -267,7 +267,7 @@
                 border-color: {effectiveVariant === 'arm64' ? 'var(--accent)' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
               "
             >
-              <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center justify-between gap-2">
                 <span
                   class="font-display text-sm sm:text-base font-extrabold"
                   style="color: var(--text-primary);"
@@ -283,10 +283,10 @@
                 >
                   64-bit • Smaller
                 </span>
-              </div>
-              <p class="mt-1 text-xs" style="color: var(--text-secondary);">
+              </span>
+              <span class="block mt-1 text-xs" style="color: var(--text-secondary);">
                 Optimized footprint for modern 64-bit Android phones
-              </p>
+              </span>
             </button>
           </div>
         </div>
@@ -315,8 +315,8 @@
                 >
                   {formattedSize}
                 </span>
+                <span style="color: var(--text-muted);">·</span>
               {/if}
-              <span style="color: var(--text-muted);">·</span>
               <span style="color: var(--text-secondary);">
                 {activeArtifact.label} ({activeArtifact.badge})
               </span>

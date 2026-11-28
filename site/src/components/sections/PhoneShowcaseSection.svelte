@@ -223,18 +223,15 @@
         <!-- Desktop (>= 1024px): All 5 Scroll-Synced Clickable Chapter Cards -->
         <div
           bind:this={chapterListEl}
-          class="hidden lg:flex lg:flex-col lg:gap-14"
+          class="hidden lg:flex lg:flex-col lg:gap-14 lg:pb-56"
           aria-label="Scrollable feature chapters"
         >
           {#each DEMO_CHAPTERS as chapter, idx (chapter.id)}
             {@const isSelected = activeTab === chapter.id}
-            <button
-              type="button"
+            <article
               data-chapter-id={chapter.id}
               data-testid="chapter-card-{chapter.id}"
-              aria-pressed={isSelected}
-              onclick={() => handleChapterSelect(chapter.id)}
-              class="chapter-card text-left w-full min-h-[480px] rounded-[24px] p-8 border transition-colors duration-200 cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              class="chapter-card relative text-left w-full min-h-[480px] rounded-[24px] p-8 border transition-colors duration-200 flex flex-col justify-between focus-within:ring-2 focus-within:ring-[var(--accent)]"
               style="
                 background-color: {isSelected ? 'var(--bg-elevated)' : 'var(--bg-surface)'};
                 border-color: {isSelected ? 'var(--border-highlight, var(--accent))' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
@@ -249,8 +246,12 @@
                     {chapter.badge}
                   </span>
 
-                  <span
-                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border"
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label="Inspect {chapter.title} screen"
+                    onclick={() => handleChapterSelect(chapter.id)}
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] after:content-[''] after:absolute after:inset-0 after:rounded-[24px]"
                     style="
                       background-color: {isSelected ? 'var(--accent-soft, rgba(157, 141, 241, 0.16))' : 'transparent'};
                       border-color: {isSelected ? 'var(--border-highlight, var(--accent))' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
@@ -258,11 +259,12 @@
                     "
                   >
                     <span
+                      aria-hidden="true"
                       class="w-1.5 h-1.5 rounded-full"
                       style="background-color: {isSelected ? 'var(--accent)' : 'var(--text-muted)'};"
                     ></span>
-                    {isSelected ? 'Active screen' : 'Jump to screen'}
-                  </span>
+                    <span>{isSelected ? 'Active screen' : 'Jump to screen'}</span>
+                  </button>
                 </div>
 
                 <h3
@@ -329,7 +331,7 @@
                   </span>
                 </div>
               </div>
-            </button>
+            </article>
           {/each}
         </div>
       </div>

@@ -281,4 +281,87 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
 
     expect(pageErrors).toEqual([]);
   });
+
+  test('desktop scroll syncs chapters in guided mode and preserves interactive takeover until Resume demo (Review Focus #3)', async ({
+    page,
+    viewport,
+  }) => {
+    test.skip(
+      (viewport?.width ?? 1440) < 1024,
+      'Desktop ScrollTrigger choreography only applies at >= 1024px'
+    );
+
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      pageErrors.push(err.message);
+    });
+
+    await mockLatestRelease(page);
+    await page.goto('/');
+
+    const tablist = page.getByRole('tablist', { name: /cash-io navigation/i });
+    await expect(tablist.getByRole('tab', { name: 'Home' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(page.getByTestId('guided-cursor')).toBeVisible();
+
+    // (a) Scroll to a lower chapter card ('budgets') while in guided mode -> ScrollTrigger syncs phone tab
+    await page.getByTestId('chapter-card-budgets').evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + rect.top - 180, behavior: 'instant' });
+    });
+
+    await expect(tablist.getByRole('tab', { name: 'Budgets' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(page.getByTestId('guided-cursor')).toBeVisible();
+
+    // (b) Click a phone dock tab ('Wallets') to enter interactive mode
+    await tablist.getByRole('tab', { name: 'Wallets' }).click();
+    await expect(tablist.getByRole('tab', { name: 'Wallets' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(page.getByTestId('guided-cursor')).toHaveCount(0);
+    await expect(page.getByTestId('resume-demo-btn')).toBeVisible();
+
+    // Scroll across another chapter card ('settings') -> interactive tab must NOT be hijacked
+    await page.getByTestId('chapter-card-settings').evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + rect.top - 180, behavior: 'instant' });
+    });
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    );
+
+    await expect(tablist.getByRole('tab', { name: 'Wallets' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expect(tablist.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
+      'aria-selected',
+      'false'
+    );
+    await expect(page.getByTestId('guided-cursor')).toHaveCount(0);
+
+    // Clicking Resume demo restores guided mode and syncs to the scrolled chapter ('settings')
+    await page.getByTestId('resume-demo-btn').click();
+    await expect(page.getByTestId('resume-demo-btn')).toHaveCount(0);
+    await expect(page.getByTestId('guided-cursor')).toBeVisible();
+    await expect(tablist.getByRole('tab', { name: 'Settings' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });
