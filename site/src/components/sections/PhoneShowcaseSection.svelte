@@ -18,6 +18,7 @@
 
   let subscribedSnapshot = $state<DemoSnapshot | null>(null);
   let chapterListEl = $state<HTMLElement | null>(null);
+  let suppressScrollUntil = 0;
 
   const snapshot = $derived<DemoSnapshot>(subscribedSnapshot ?? controller.getSnapshot());
   const activeTab = $derived(snapshot.activeTab);
@@ -42,56 +43,75 @@
     if (cards.length === 0) return;
 
     let cancelled = false;
+    let ready = false;
+    let readyRafId: number | undefined;
     let mm: { revert: () => void } | undefined;
 
-    void loadGsapScrollTrigger().then(({ gsap, ScrollTrigger }) => {
-      if (cancelled) return;
+    void loadGsapScrollTrigger()
+      .then(({ gsap, ScrollTrigger }) => {
+        if (cancelled) return;
 
-      const matchMedia = gsap.matchMedia();
-      mm = matchMedia;
+        const matchMedia = gsap.matchMedia();
+        mm = matchMedia;
 
-      matchMedia.add('(min-width: 1024px)', () => {
-        for (const card of cards) {
-          const chapterId = card.dataset.chapterId as PhoneTabId | undefined;
-          if (!chapterId) continue;
+        const syncChapterFromScroll = (chapterId: PhoneTabId): void => {
+          if (!ready || performance.now() < suppressScrollUntil) return;
+          controller.setChapter(chapterId);
+        };
 
-          ScrollTrigger.create({
-            trigger: card,
-            start: 'top 35%',
-            end: 'bottom 35%',
-            onEnter: () => controller.setChapter(chapterId),
-            onEnterBack: () => controller.setChapter(chapterId),
-          });
-        }
-      });
+        matchMedia.add('(min-width: 1024px)', () => {
+          for (const card of cards) {
+            const chapterId = card.dataset.chapterId as PhoneTabId | undefined;
+            if (!chapterId) continue;
 
-      matchMedia.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-        for (const card of cards) {
-          gsap.fromTo(
-            card,
-            { y: 16 },
-            {
-              y: 0,
-              duration: 0.45,
-              ease: 'power2.out',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top 88%',
-                once: true,
-              },
-            }
-          );
-        }
-      });
-    });
+            ScrollTrigger.create({
+              trigger: card,
+              start: 'top 35%',
+              end: 'bottom 35%',
+              onEnter: () => syncChapterFromScroll(chapterId),
+              onEnterBack: () => syncChapterFromScroll(chapterId),
+            });
+          }
+        });
+
+        matchMedia.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+          for (const card of cards) {
+            gsap.fromTo(
+              card,
+              { y: 16 },
+              {
+                y: 0,
+                duration: 0.45,
+                ease: 'power2.out',
+                scrollTrigger: {
+                  trigger: card,
+                  start: 'top 88%',
+                  once: true,
+                },
+              }
+            );
+          }
+        });
+
+        readyRafId = window.requestAnimationFrame(() => {
+          if (!cancelled) {
+            ready = true;
+          }
+        });
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
+      if (readyRafId !== undefined) {
+        window.cancelAnimationFrame(readyRafId);
+      }
       mm?.revert();
     };
   });
 
   function handleChapterSelect(chapterId: PhoneTabId): void {
+    suppressScrollUntil = performance.now() + 250;
     const current = controller.getSnapshot();
     controller.setChapter(chapterId);
     if (current.mode === 'interactive') {

@@ -97,30 +97,32 @@
     let cancelled = false;
     let mm: { revert: () => void } | undefined;
 
-    void loadGsapScrollTrigger().then(({ gsap }) => {
-      if (cancelled) return;
+    void loadGsapScrollTrigger()
+      .then(({ gsap }) => {
+        if (cancelled) return;
 
-      const matchMedia = gsap.matchMedia();
-      mm = matchMedia;
+        const matchMedia = gsap.matchMedia();
+        mm = matchMedia;
 
-      matchMedia.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.fromTo(
-          cards,
-          { y: 18 },
-          {
-            y: 0,
-            duration: 0.45,
-            stagger: 0.06,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: triggerEl,
-              start: 'top 85%',
-              once: true,
-            },
-          }
-        );
-      });
-    });
+        matchMedia.add('(prefers-reduced-motion: no-preference)', () => {
+          gsap.fromTo(
+            cards,
+            { y: 18 },
+            {
+              y: 0,
+              duration: 0.45,
+              stagger: 0.06,
+              ease: 'power2.out',
+              scrollTrigger: {
+                trigger: triggerEl,
+                start: 'top 85%',
+                once: true,
+              },
+            }
+          );
+        });
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
