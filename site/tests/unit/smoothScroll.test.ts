@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { stepSmoothScroll } from '../../src/lib/motion/smoothScroll';
 
-test('stepSmoothScroll eases smoothly toward target and snaps cleanly within threshold', () => {
-  const next = stepSmoothScroll(0, 100, 0.1);
-  assert.equal(next, 10);
+test('stepSmoothScroll advances smoothly with frame-rate-independent damping and snaps near target', () => {
+  const step60Hz = stepSmoothScroll(0, 100, 1 / 60, 10.5);
+  assert.ok(step60Hz > 12 && step60Hz < 22, `Expected ~16px step at 60Hz, got ${step60Hz}`);
 
-  const snapped = stepSmoothScroll(99.8, 100, 0.08);
-  assert.equal(snapped, 100);
+  // Two 120Hz steps should closely match one 60Hz step
+  const half1 = stepSmoothScroll(0, 100, 1 / 120, 10.5);
+  const half2 = stepSmoothScroll(half1, 100, 1 / 120, 10.5);
+  assert.ok(Math.abs(half2 - step60Hz) < 0.05, `Expected frame-rate independence (${half2} vs ${step60Hz})`);
 
-  const reverse = stepSmoothScroll(200, 100, 0.1);
-  assert.equal(reverse, 190);
+  // Snaps cleanly within 0.4px threshold
+  assert.equal(stepSmoothScroll(99.7, 100, 1 / 60, 10.5), 100);
 });

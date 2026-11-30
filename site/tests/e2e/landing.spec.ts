@@ -65,16 +65,19 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
     await mockLatestRelease(page);
     await page.goto('/');
 
-    // 0. Converging Local Data Flow (#flow) renders inputs, SVG fan, and core/SQLite/pocket nodes
+    // 0. Original Cash-IO Local Data Architecture (#flow) renders interactive scenarios & vault layers
     const flowSection = page.locator('#flow');
     await flowSection.scrollIntoViewIfNeeded();
     await expect(flowSection).toBeVisible();
     await expect(page.getByTestId('cashio-flow-diagram')).toBeVisible();
-    await expect(flowSection).toContainText('cashio_core');
-    await expect(flowSection).toContainText('SQLite Vault');
-    await expect(flowSection).toContainText('Your Pocket');
+    await expect(flowSection).toContainText('cashio_core Enclave');
+    await expect(flowSection).toContainText('SQLite Atomic Ledger');
+    await expect(flowSection).toContainText('Encrypted .cashio.bak');
 
-    // 1. Tech Stack section (#stack) shows all 6 official logo boxes with cursor spotlight (monochrome -> color)
+    await page.getByTestId('flow-scenario-receipt').click();
+    await expect(flowSection).toContainText('.bin Sealed');
+
+    // 1. Tech Stack section (#stack) shows 6 separated boxed cards with cursor spotlight (monochrome -> color)
     const stackSection = page.locator('#stack');
     await stackSection.scrollIntoViewIfNeeded();
     await expect(stackSection).toBeVisible();
@@ -85,7 +88,7 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
     const spotlightGrid = page.getByTestId('tech-spotlight-grid');
     const rustCard = page.getByTestId('tech-logo-card-rust');
     const rustLogo = rustCard.locator('svg.tech-brand-svg');
-    await expect(rustCard).toHaveClass(/is-revealed/);
+    await expect(rustCard.locator('..')).toHaveClass(/is-revealed/);
     const filterBeforeHover = await rustLogo.evaluate((el) => getComputedStyle(el).filter);
     expect(filterBeforeHover).toContain('grayscale(1)');
     await rustCard.hover();

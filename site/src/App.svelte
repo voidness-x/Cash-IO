@@ -24,7 +24,7 @@
   });
 
   $effect(() => {
-    return initSmoothScroll({ ease: 0.075, wheelMultiplier: 0.92 });
+    return initSmoothScroll({ damping: 10.5, wheelMultiplier: 1.15 });
   });
 
   $effect(() => {

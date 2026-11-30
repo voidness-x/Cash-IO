@@ -68,10 +68,11 @@ test.describe('Cash-IO Hero Section, Navbar & 8-Preset Theme Switcher', () => {
     // Blinking v3.3.0 pill above Cash-IO logo is removed
     await expect(page.getByTestId('hero-release-pill')).toHaveCount(0);
 
-    // Floating pill navbar starts uncompressed and compresses cleanly on scroll
+    // Floating pill navbar starts uncompressed and compresses cleanly on real mouse wheel scroll
     const navbar = page.getByTestId('floating-navbar');
     await expect(navbar).toHaveAttribute('data-compressed', 'false');
-    await page.evaluate(() => window.scrollTo(0, 260));
+    await page.mouse.wheel(0, 360);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(240);
     await expect(navbar).toHaveAttribute('data-compressed', 'true');
     await page.evaluate(() => window.scrollTo(0, 0));
 

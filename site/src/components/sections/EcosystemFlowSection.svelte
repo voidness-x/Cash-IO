@@ -2,22 +2,122 @@
   import { observeRevealCards } from '../../lib/motion/revealCards';
   import VaultOMark from '../brand/VaultOMark.svelte';
 
-  const FLOW_SOURCES = [
-    { id: 'wallets', label: 'Multi-Currency Wallets', y: 20, delay: '0s' },
-    { id: 'postings', label: 'Balanced Postings (Σ=0)', y: 60, delay: '0.42s' },
-    { id: 'receipts', label: 'Encrypted Receipts (.bin)', y: 100, delay: '0.84s' },
-    { id: 'envelopes', label: '50/30/20 Envelopes', y: 140, delay: '1.26s' },
-    { id: 'goals', label: 'Locked Goal Vaults', y: 180, delay: '0.18s' },
-    { id: 'roundups', label: 'Spare-Change Round-Up', y: 220, delay: '0.62s' },
+  interface FlowScenario {
+    id: 'expense' | 'fx' | 'receipt' | 'goal';
+    label: string;
+    debitAccount: string;
+    debitAmount: string;
+    creditAccount: string;
+    creditAmount: string;
+    activeLayer: 1 | 2 | 3;
+    activeStorage: 'sqlite' | 'media' | 'backup';
+    cipherNote: string;
+    summary: string;
+  }
+
+  const SCENARIOS: readonly FlowScenario[] = [
+    {
+      id: 'expense',
+      label: 'Split Expense',
+      debitAccount: 'Groceries · Expense',
+      debitAmount: '+$42.50',
+      creditAccount: 'Checking · Asset',
+      creditAmount: '-$42.50',
+      activeLayer: 1,
+      activeStorage: 'sqlite',
+      cipherNote: 'Integer minor units · 4250 / -4250',
+      summary: 'Every swipe writes two opposite legs that must sum to zero before SQLite commits.',
+    },
+    {
+      id: 'fx',
+      label: 'Multi-Currency FX',
+      debitAccount: 'EUR Travel · Asset',
+      debitAmount: '+€180.00',
+      creditAccount: 'USD Primary · Asset',
+      creditAmount: '-$195.40',
+      activeLayer: 2,
+      activeStorage: 'sqlite',
+      cipherNote: 'Lamport CRDT clock · Isolated vault key',
+      summary: 'Cross-currency transfers seal inside your vault with zero floating-point drift.',
+    },
+    {
+      id: 'receipt',
+      label: 'Receipt Envelope',
+      debitAccount: 'Receipt Hash · SHA-256',
+      debitAmount: '248 KB',
+      creditAccount: 'RAM Buffer · Zeroed',
+      creditAmount: '.bin Sealed',
+      activeLayer: 2,
+      activeStorage: 'media',
+      cipherNote: 'AES-256-GCM · Ephemeral RAM decrypt only',
+      summary: 'Receipt photos are encrypted into sandboxed .bin envelopes and never touch gallery caches.',
+    },
+    {
+      id: 'goal',
+      label: 'Locked Goal Vault',
+      debitAccount: 'Emergency Goal · Locked',
+      debitAmount: '+$250.00',
+      creditAccount: 'Round-Up Pool · Asset',
+      creditAmount: '-$250.00',
+      activeLayer: 3,
+      activeStorage: 'backup',
+      cipherNote: 'Pre-OTA .cashio.bak snapshot verified',
+      summary: 'Discipline-locked savings vaults guard your goal and auto-snapshot before any OTA patch.',
+    },
+  ];
+
+  const STORAGE_CAPSULES = [
+    {
+      id: 'sqlite',
+      title: 'SQLite Atomic Ledger',
+      meta: '64-bit minor units · Composite indices',
+      badge: 'Σ = 0',
+    },
+    {
+      id: 'media',
+      title: 'Sandboxed vault_media/*.bin',
+      meta: 'Lossless encrypted receipt envelopes',
+      badge: 'AES-256',
+    },
+    {
+      id: 'backup',
+      title: 'Encrypted .cashio.bak',
+      meta: 'Pre-update snapshot & self-healing rollback',
+      badge: 'Rollback',
+    },
   ] as const;
 
-  let hoveredIndex = $state<number | null>(null);
+  let selectedId = $state<FlowScenario['id']>('expense');
+  let userPinned = $state(false);
   let sectionContainerEl = $state<HTMLElement | null>(null);
+
+  const activeScenario = $derived(
+    SCENARIOS.find((s) => s.id === selectedId) ?? SCENARIOS[0]
+  );
 
   $effect(() => {
     if (!sectionContainerEl) return;
-    return observeRevealCards(sectionContainerEl, { staggerMs: 140 });
+    return observeRevealCards(sectionContainerEl, { staggerMs: 130 });
   });
+
+  $effect(() => {
+    if (typeof window === 'undefined' || userPinned) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    const timer = window.setInterval(() => {
+      const idx = SCENARIOS.findIndex((s) => s.id === selectedId);
+      const next = SCENARIOS[(idx + 1) % SCENARIOS.length];
+      selectedId = next.id;
+    }, 4400);
+
+    return () => window.clearInterval(timer);
+  });
+
+  function selectScenario(id: FlowScenario['id']): void {
+    selectedId = id;
+    userPinned = true;
+  }
 </script>
 
 <section
@@ -28,7 +128,7 @@
 >
   <div bind:this={sectionContainerEl} class="max-w-6xl mx-auto w-full">
     <!-- Section Header -->
-    <div data-reveal-card class="max-w-2xl mx-auto lg:mx-0 text-center lg:text-left">
+    <div data-reveal-card class="max-w-2xl mx-auto text-center">
       <p class="text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--accent);">
         Local Data Architecture
       </p>
@@ -38,326 +138,413 @@
         class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-[1.12] text-balance"
         style="color: var(--text-primary);"
       >
-        From every ledger event to your encrypted pocket.
+        Inside Cash-IO’s zero-knowledge vault engine.
       </h2>
 
       <p class="mt-3.5 text-base leading-relaxed" style="color: var(--text-secondary);">
-        Every wallet transfer, split receipt, and savings goal converges locally through the Rust
-        cryptographic core into an atomic SQLite ledger — never crossing an external server.
+        Select any operation to watch balanced postings pass through the invariant gate, seal inside
+        the Rust enclave, and commit strictly to local storage.
       </p>
     </div>
 
-    <!-- Enjaz-Inspired 7-Column Converging Cubic-Bezier Flow Diagram -->
+    <!-- Interactive Operation Switcher -->
+    <div
+      data-reveal-card
+      role="group"
+      aria-label="Inspect Cash-IO local data flow scenarios"
+      class="mt-8 flex flex-wrap items-center justify-center gap-2"
+    >
+      {#each SCENARIOS as item (item.id)}
+        {@const active = selectedId === item.id}
+        <button
+          type="button"
+          data-testid="flow-scenario-{item.id}"
+          aria-pressed={active}
+          onclick={() => selectScenario(item.id)}
+          class="min-h-[38px] px-4 py-1.5 rounded-full border font-display text-xs sm:text-sm font-bold cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          style="
+            background-color: {active ? 'var(--accent)' : 'var(--bg-surface)'};
+            color: {active ? 'var(--on-accent, #0B0F17)' : 'var(--text-secondary)'};
+            border-color: {active
+              ? 'var(--accent-light)'
+              : 'var(--border-hairline, rgba(178, 178, 178, 0.18))'};
+          "
+        >
+          {item.label}
+        </button>
+      {/each}
+    </div>
+
+    <!-- Bespoke Cash-IO 3-Stage Cryptographic Vault Blueprint -->
     <div
       data-reveal-card
       data-testid="cashio-flow-diagram"
-      class="mt-14 lg:mt-20 flex flex-col items-center lg:grid lg:grid-cols-[max-content_minmax(96px,1.4fr)_auto_minmax(56px,1fr)_auto_minmax(56px,1fr)_auto] lg:items-center gap-0"
-    >
-      <!-- 1. Left Input Sources (6 interactive rows, h-10 each, matching 40px SVG spacing) -->
-      <ul
-        aria-label="Cash-IO financial input streams"
-        class="w-full max-w-sm lg:w-auto flex flex-wrap justify-center gap-2 lg:block lg:space-y-0 list-none p-0 m-0"
-      >
-        {#each FLOW_SOURCES as source, idx (source.id)}
-          <li
-            onmouseenter={() => (hoveredIndex = idx)}
-            onmouseleave={() => (hoveredIndex = null)}
-            class="flow-source-row lg:h-10 px-3 py-1.5 lg:px-0 lg:py-0 rounded-full lg:rounded-none border lg:border-0 flex items-center lg:justify-end gap-3 text-xs sm:text-sm font-medium transition-colors duration-200 cursor-default"
-            class:is-active={hoveredIndex === idx}
-          >
-            <span>{source.label}</span>
-            <span
-              aria-hidden="true"
-              class="flow-dot hidden lg:inline-block w-[6px] h-[6px] rounded-full shrink-0 transition-colors duration-200"
-            ></span>
-          </li>
-        {/each}
-      </ul>
-
-      <!-- 2. Converging Cubic-Bezier SVG Fan (Desktop) -->
-      <div class="hidden lg:block relative h-[240px] w-full" aria-hidden="true">
-        <svg
-          class="w-full h-full overflow-visible"
-          viewBox="0 0 100 240"
-          preserveAspectRatio="none"
-          fill="none"
-        >
-          {#each FLOW_SOURCES as source, idx (source.id)}
-            <path
-              d="M0,{source.y} C55,{source.y} 45,120 100,120"
-              class="fan-base"
-              class:is-hovered={hoveredIndex === idx}
-              vector-effect="non-scaling-stroke"
-            />
-          {/each}
-
-          {#each FLOW_SOURCES as source (source.id)}
-            <path
-              d="M0,{source.y} C55,{source.y} 45,120 100,120"
-              pathLength="100"
-              class="fan-run"
-              style="animation-delay: {source.delay};"
-              vector-effect="non-scaling-stroke"
-            />
-          {/each}
-        </svg>
-      </div>
-
-      <!-- Mobile Vertical Connector Into Core -->
-      <div class="flow-link-v flex lg:hidden my-2" aria-hidden="true">
-        <span class="pulse-y"></span>
-      </div>
-
-      <!-- 3. Node 1: cashio_core (Hot Hero 76px Ring with Double Accent Halo) -->
-      <div class="relative flex flex-col items-center">
-        <div class="node-ring node-ring-hot w-[76px] h-[76px] rounded-full flex items-center justify-center">
-          <VaultOMark size={34} />
-        </div>
-        <div class="mt-3 lg:mt-0 lg:absolute lg:top-[calc(100%+16px)] lg:whitespace-nowrap text-center">
-          <p class="font-display text-sm font-extrabold" style="color: var(--text-primary);">
-            cashio_core
-          </p>
-          <p class="text-[11px] font-mono mt-0.5" style="color: var(--accent);">
-            Rust · Argon2id + AES
-          </p>
-        </div>
-      </div>
-
-      <!-- 4. Connector 1: Core -> SQLite -->
-      <div class="flow-link-h hidden lg:block" aria-hidden="true">
-        <span class="pulse-x" style="animation-delay: 0.45s;"></span>
-      </div>
-      <div class="flow-link-v flex lg:hidden my-2" aria-hidden="true">
-        <span class="pulse-y" style="animation-delay: 0.45s;"></span>
-      </div>
-
-      <!-- 5. Node 2: SQLite Atomic Ledger (58px Ring) -->
-      <div class="relative flex flex-col items-center">
-        <div class="node-ring w-[58px] h-[58px] rounded-full flex items-center justify-center">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            style="color: var(--text-primary);"
-          >
-            <ellipse cx="12" cy="6" rx="7.5" ry="3" stroke="currentColor" stroke-width="1.8" />
-            <path
-              d="M4.5 6V12C4.5 13.7 7.9 15 12 15C16.1 15 19.5 13.7 19.5 12V6"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <path
-              d="M4.5 12V18C4.5 19.7 7.9 21 12 21C16.1 21 19.5 19.7 19.5 18V12"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-          </svg>
-        </div>
-        <div class="mt-3 lg:mt-0 lg:absolute lg:top-[calc(100%+16px)] lg:whitespace-nowrap text-center">
-          <p class="font-display text-sm font-extrabold" style="color: var(--text-primary);">
-            SQLite Vault
-          </p>
-          <p class="text-[11px] font-mono mt-0.5" style="color: var(--text-muted);">
-            Atomic Σ=0 Ledger
-          </p>
-        </div>
-      </div>
-
-      <!-- 6. Connector 2: SQLite -> Your Pocket -->
-      <div class="flow-link-h hidden lg:block" aria-hidden="true">
-        <span class="pulse-x" style="animation-delay: 1.1s;"></span>
-      </div>
-      <div class="flow-link-v flex lg:hidden my-2" aria-hidden="true">
-        <span class="pulse-y" style="animation-delay: 1.1s;"></span>
-      </div>
-
-      <!-- 7. Node 3: Your Pocket (Air-Gapped Android Device, 58px Ring) -->
-      <div class="relative flex flex-col items-center">
-        <div class="node-ring w-[58px] h-[58px] rounded-full flex items-center justify-center">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            style="color: var(--accent);"
-          >
-            <rect
-              x="6.5"
-              y="2.5"
-              width="11"
-              height="19"
-              rx="2.6"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <path
-              d="M10.5 18H13.5"
-              stroke="currentColor"
-              stroke-width="1.9"
-              stroke-linecap="round"
-            />
-          </svg>
-        </div>
-        <div class="mt-3 lg:mt-0 lg:absolute lg:top-[calc(100%+16px)] lg:whitespace-nowrap text-center">
-          <p class="font-display text-sm font-extrabold" style="color: var(--text-primary);">
-            Your Pocket
-          </p>
-          <p class="text-[11px] font-mono mt-0.5" style="color: var(--text-muted);">
-            100% Air-Gapped
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom Caption Spacer on Desktop (for absolute node labels) -->
-    <div
-      data-reveal-card
-      class="mt-10 lg:mt-24 pt-6 border-t flex flex-wrap items-center justify-between gap-4 text-xs"
+      class="mt-8 rounded-[28px] border p-6 sm:p-8 lg:p-10 relative overflow-hidden"
       style="
-        border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));
-        color: var(--text-muted);
+        background-color: var(--bg-surface);
+        border-color: var(--border-hairline, rgba(178, 178, 178, 0.18));
       "
     >
-      <span>Zero cloud intermediaries · Hardware-backed local enclave</span>
-      <span class="font-mono" style="color: var(--accent);">Hover any input stream to trace its path</span>
+      <!-- Subtle blueprint grid glow -->
+      <div aria-hidden="true" class="vault-blueprint-bg pointer-events-none absolute inset-0"></div>
+
+      <div class="relative z-10 grid grid-cols-1 lg:grid-cols-[1fr_auto_240px_auto_1fr] items-center gap-6 lg:gap-4">
+        <!-- STAGE 1: Balanced Double-Entry Postings (Debit + Credit -> Σ=0 Gate) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.12em]">
+            <span style="color: var(--text-muted);">01 · Double-Entry Gate</span>
+            <span style="color: var(--accent);">Σ postings = 0</span>
+          </div>
+
+          <!-- Debit Leg -->
+          <div
+            class="rounded-[16px] p-4 border transition-colors duration-300"
+            style="
+              background-color: var(--bg-primary);
+              border-color: var(--border-highlight, var(--accent));
+            "
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold" style="color: var(--text-secondary);">
+                {activeScenario.debitAccount}
+              </span>
+              <span
+                class="font-mono text-sm font-bold"
+                style="color: var(--status-income, var(--accent));"
+              >
+                {activeScenario.debitAmount}
+              </span>
+            </div>
+            <div class="mt-2.5 h-1 rounded-full overflow-hidden" style="background-color: var(--bg-elevated);">
+              <div class="leg-bar leg-bar-in h-full w-1/2 rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- Credit Leg -->
+          <div
+            class="rounded-[16px] p-4 border transition-colors duration-300"
+            style="
+              background-color: var(--bg-primary);
+              border-color: var(--border-hairline, rgba(178, 178, 178, 0.18));
+            "
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold" style="color: var(--text-secondary);">
+                {activeScenario.creditAccount}
+              </span>
+              <span
+                class="font-mono text-sm font-bold"
+                style="color: var(--text-primary);"
+              >
+                {activeScenario.creditAmount}
+              </span>
+            </div>
+            <div class="mt-2.5 h-1 rounded-full overflow-hidden" style="background-color: var(--bg-elevated);">
+              <div class="leg-bar leg-bar-out h-full w-1/2 rounded-full"></div>
+            </div>
+          </div>
+
+          <p class="text-xs leading-relaxed pt-1" style="color: var(--text-secondary);">
+            {activeScenario.summary}
+          </p>
+        </div>
+
+        <!-- Connector 1 -> 2: Dual Rails Merging Into Core -->
+        <div class="hidden lg:flex items-center justify-center w-14 h-36" aria-hidden="true">
+          <svg class="w-full h-full overflow-visible" viewBox="0 0 56 144" fill="none">
+            <path d="M0,36 C28,36 28,72 56,72" class="circuit-base" />
+            <path d="M0,108 C28,108 28,72 56,72" class="circuit-base" />
+            <path d="M0,36 C28,36 28,72 56,72" pathLength="100" class="circuit-pulse" />
+            <path
+              d="M0,108 C28,108 28,72 56,72"
+              pathLength="100"
+              class="circuit-pulse"
+              style="animation-delay: 0.7s;"
+            />
+          </svg>
+        </div>
+
+        <!-- STAGE 2: Concentric Rust Cryptographic Enclave (Signature Cash-IO Vault) -->
+        <div class="flex flex-col items-center justify-center py-4 lg:py-0">
+          <div class="relative w-[208px] h-[208px] flex items-center justify-center">
+            <!-- Concentric Precision SVG Rings -->
+            <svg
+              class="absolute inset-0 w-full h-full"
+              viewBox="0 0 208 208"
+              fill="none"
+              aria-hidden="true"
+            >
+              <!-- Ring 3: Outer Lamport CRDT Sync Ring -->
+              <circle
+                cx="104"
+                cy="104"
+                r="98"
+                class="vault-ring vault-ring-outer"
+                class:is-highlighted={activeScenario.activeLayer === 3}
+              />
+              <!-- Ring 2: Middle AES-256-GCM Cipher Ring -->
+              <circle
+                cx="104"
+                cy="104"
+                r="74"
+                class="vault-ring vault-ring-mid"
+                class:is-highlighted={activeScenario.activeLayer === 2}
+              />
+              <!-- Ring 1: Inner Argon2id Salt Ring -->
+              <circle
+                cx="104"
+                cy="104"
+                r="50"
+                class="vault-ring vault-ring-inner"
+                class:is-highlighted={activeScenario.activeLayer === 1}
+              />
+            </svg>
+
+            <!-- Core Badge -->
+            <div class="vault-core-pill relative z-10 w-[84px] h-[84px] rounded-full flex flex-col items-center justify-center">
+              <VaultOMark size={34} />
+              <span
+                class="mt-1 font-mono text-[9px] font-bold tracking-wider uppercase"
+                style="color: var(--accent);"
+              >
+                RUST
+              </span>
+            </div>
+          </div>
+
+          <div class="mt-3 text-center">
+            <p class="font-display text-sm font-extrabold" style="color: var(--text-primary);">
+              cashio_core Enclave
+            </p>
+            <p class="mt-0.5 text-[11px] font-mono" style="color: var(--accent);">
+              Argon2id · AES-256-GCM · CRDT
+            </p>
+          </div>
+        </div>
+
+        <!-- Connector 2 -> 3: Core Fanning Out to 3 Local Sealed Storage Capsules -->
+        <div class="hidden lg:flex items-center justify-center w-14 h-44" aria-hidden="true">
+          <svg class="w-full h-full overflow-visible" viewBox="0 0 56 176" fill="none">
+            <path
+              d="M0,88 C28,88 28,28 56,28"
+              class="circuit-base"
+              class:is-hot={activeScenario.activeStorage === 'sqlite'}
+            />
+            <path
+              d="M0,88 L56,88"
+              class="circuit-base"
+              class:is-hot={activeScenario.activeStorage === 'media'}
+            />
+            <path
+              d="M0,88 C28,88 28,148 56,148"
+              class="circuit-base"
+              class:is-hot={activeScenario.activeStorage === 'backup'}
+            />
+            <path
+              d="M0,88 C28,88 28,28 56,28"
+              pathLength="100"
+              class="circuit-pulse"
+              style="animation-delay: 0.25s;"
+            />
+            <path
+              d="M0,88 L56,88"
+              pathLength="100"
+              class="circuit-pulse"
+              style="animation-delay: 0.95s;"
+            />
+            <path
+              d="M0,88 C28,88 28,148 56,148"
+              pathLength="100"
+              class="circuit-pulse"
+              style="animation-delay: 1.55s;"
+            />
+          </svg>
+        </div>
+
+        <!-- STAGE 3: Air-Gapped On-Device Persistence Capsules -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.12em]">
+            <span style="color: var(--text-muted);">03 · On-Device Vault</span>
+            <span style="color: var(--accent);">0 Network Calls</span>
+          </div>
+
+          {#each STORAGE_CAPSULES as capsule (capsule.id)}
+            {@const isHot = activeScenario.activeStorage === capsule.id}
+            <div
+              class="rounded-[16px] p-4 border transition-all duration-300"
+              style="
+                background-color: {isHot ? 'var(--bg-elevated)' : 'var(--bg-primary)'};
+                border-color: {isHot
+                  ? 'var(--accent)'
+                  : 'var(--border-hairline, rgba(178, 178, 178, 0.16))'};
+              "
+            >
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-display text-sm font-extrabold" style="color: var(--text-primary);">
+                  {capsule.title}
+                </p>
+                <span
+                  class="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold border"
+                  style="
+                    background-color: {isHot
+                      ? 'var(--accent-soft, rgba(157, 141, 241, 0.18))'
+                      : 'var(--bg-surface)'};
+                    border-color: {isHot
+                      ? 'var(--accent)'
+                      : 'var(--border-hairline, rgba(178, 178, 178, 0.16))'};
+                    color: {isHot ? 'var(--accent)' : 'var(--text-muted)'};
+                  "
+                >
+                  {capsule.badge}
+                </span>
+              </div>
+              <p class="mt-1 text-xs" style="color: var(--text-secondary);">
+                {capsule.meta}
+              </p>
+            </div>
+          {/each}
+        </div>
+      </div>
+
+      <!-- Bottom Zero-Knowledge Verification Telemetry Bar -->
+      <div
+        class="relative z-10 mt-8 pt-5 border-t flex flex-wrap items-center justify-between gap-3 text-xs font-mono"
+        style="
+          border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));
+          color: var(--text-muted);
+        "
+      >
+        <span style="color: var(--text-secondary);">{activeScenario.cipherNote}</span>
+        <span style="color: var(--accent);">Air-Gapped Pocket Enclave · Verified Locally</span>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  .flow-source-row {
-    color: var(--text-secondary);
-    border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-    background-color: var(--bg-surface);
+  .vault-blueprint-bg {
+    background: radial-gradient(
+      ellipse at 50% 45%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 65%
+    );
   }
 
-  @media (min-width: 1024px) {
-    .flow-source-row {
-      background-color: transparent;
-    }
+  .vault-core-pill {
+    background-color: var(--bg-primary);
+    border: 1.5px solid color-mix(in srgb, var(--accent) 65%, transparent);
+    box-shadow:
+      0 0 0 8px color-mix(in srgb, var(--accent) 10%, transparent),
+      0 18px 44px -14px color-mix(in srgb, var(--accent) 45%, transparent);
   }
 
-  .flow-source-row.is-active {
-    color: var(--text-primary);
+  .vault-ring {
+    stroke: var(--border-hairline, rgba(178, 178, 178, 0.24));
+    stroke-width: 1.25px;
+    transform-origin: 104px 104px;
+    transition: stroke 260ms ease, stroke-width 260ms ease;
   }
 
-  .flow-dot {
-    background-color: var(--border-hairline, rgba(178, 178, 178, 0.45));
+  .vault-ring-outer {
+    stroke-dasharray: 18 10 4 10;
   }
 
-  .flow-source-row.is-active .flow-dot {
-    background-color: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
+  .vault-ring-mid {
+    stroke-dasharray: 28 12;
   }
 
-  .fan-base {
+  .vault-ring-inner {
+    stroke-dasharray: 12 8;
+  }
+
+  .vault-ring.is-highlighted {
+    stroke: var(--accent);
+    stroke-width: 1.9px;
+  }
+
+  .circuit-base {
     stroke: var(--border-hairline, rgba(178, 178, 178, 0.25));
-    stroke-width: 1px;
-    transition: stroke 220ms ease, stroke-width 220ms ease;
+    stroke-width: 1.25px;
+    transition: stroke 240ms ease;
   }
 
-  .fan-base.is-hovered {
+  .circuit-base.is-hot {
     stroke: var(--accent);
-    stroke-width: 1.6px;
   }
 
-  .fan-run {
+  .circuit-pulse {
     stroke: var(--accent);
-    stroke-width: 1.75px;
+    stroke-width: 2px;
     stroke-linecap: round;
-    stroke-dasharray: 10 100;
-    stroke-dashoffset: 110;
+    stroke-dasharray: 14 100;
+    stroke-dashoffset: 114;
     opacity: 0;
   }
 
-  .node-ring {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hairline, rgba(178, 178, 178, 0.28));
-  }
-
-  .node-ring-hot {
-    border-color: color-mix(in srgb, var(--accent) 68%, transparent);
-    box-shadow:
-      0 0 0 7px color-mix(in srgb, var(--accent) 12%, transparent),
-      0 20px 48px -14px color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-
-  .flow-link-h {
-    position: relative;
-    height: 1px;
-    width: 100%;
-    background-color: var(--border-hairline, rgba(178, 178, 178, 0.25));
-    overflow: hidden;
-  }
-
-  .pulse-x {
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    width: 28%;
+  .leg-bar {
     background: linear-gradient(90deg, transparent, var(--accent), transparent);
-    transform: translateX(-110%);
-  }
-
-  .flow-link-v {
-    position: relative;
-    width: 1px;
-    height: 36px;
-    background-color: var(--border-hairline, rgba(178, 178, 178, 0.25));
-    overflow: hidden;
-  }
-
-  .pulse-y {
-    position: absolute;
-    inset-inline: 0;
-    top: 0;
-    height: 35%;
-    background: linear-gradient(180deg, transparent, var(--accent), transparent);
-    transform: translateY(-110%);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .fan-run {
+    .vault-ring-outer {
+      animation: vault-orbit-cw 28s linear infinite;
+    }
+
+    .vault-ring-mid {
+      animation: vault-orbit-ccw 20s linear infinite;
+    }
+
+    .vault-ring-inner {
+      animation: vault-orbit-cw 14s linear infinite;
+    }
+
+    .circuit-pulse {
       opacity: 0.92;
-      animation: fan-flow 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      animation: circuit-travel 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
     }
 
-    .pulse-x {
-      animation: link-pulse-x 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    .leg-bar-in {
+      animation: leg-slide 2.6s ease-in-out infinite;
     }
 
-    .pulse-y {
-      animation: link-pulse-y 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    .leg-bar-out {
+      animation: leg-slide 2.6s ease-in-out 0.35s infinite;
     }
   }
 
-  @keyframes fan-flow {
+  @keyframes vault-orbit-cw {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes vault-orbit-ccw {
+    from {
+      transform: rotate(360deg);
+    }
+    to {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes circuit-travel {
     0% {
-      stroke-dashoffset: 110;
+      stroke-dashoffset: 114;
     }
     100% {
       stroke-dashoffset: 0;
     }
   }
 
-  @keyframes link-pulse-x {
+  @keyframes leg-slide {
     0% {
-      transform: translateX(-110%);
+      transform: translateX(-100%);
     }
     100% {
-      transform: translateX(420%);
-    }
-  }
-
-  @keyframes link-pulse-y {
-    0% {
-      transform: translateY(-110%);
-    }
-    100% {
-      transform: translateY(380%);
+      transform: translateX(220%);
     }
   }
 </style>
