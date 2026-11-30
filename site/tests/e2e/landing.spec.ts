@@ -65,15 +65,25 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
     await mockLatestRelease(page);
     await page.goto('/');
 
-    // 1. Tech Stack section (#stack) shows all 5 tools + data-flow pipeline
+    // 1. Tech Stack section (#stack) shows all 6 official logo boxes (monochrome -> color on hover)
     const stackSection = page.locator('#stack');
     await stackSection.scrollIntoViewIfNeeded();
     await expect(stackSection).toBeVisible();
-    for (const tool of ['Flutter', 'Rust', 'SQLite', 'Shorebird', 'GitHub Actions']) {
+    for (const tool of ['Flutter', 'Dart', 'Rust', 'SQLite', 'Shorebird', 'GitHub Actions']) {
       await expect(stackSection).toContainText(tool);
     }
 
-    // 2. Security section (#security) shows core cryptographic & accounting guarantees
+    const rustCard = page.getByTestId('tech-logo-card-rust');
+    const rustLogo = rustCard.locator('svg.tech-brand-svg');
+    await expect(rustCard).toHaveClass(/is-revealed/);
+    const filterBeforeHover = await rustLogo.evaluate((el) => getComputedStyle(el).filter);
+    expect(filterBeforeHover).toContain('grayscale(1)');
+    await rustCard.hover();
+    await expect
+      .poll(() => rustLogo.evaluate((el) => getComputedStyle(el).filter))
+      .not.toContain('grayscale(1)');
+
+    // 2. Security section (#security) shows core cryptographic & accounting guarantees and fades cards in
     const securitySection = page.locator('#security');
     await securitySection.scrollIntoViewIfNeeded();
     await expect(securitySection).toBeVisible();
@@ -81,6 +91,7 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
     await expect(securitySection).toContainText('BIP-39');
     await expect(securitySection).toContainText(/5-strike/i);
     await expect(securitySection).toContainText('.cashio.bak');
+    await expect(page.getByTestId('security-card-ota-snapshots')).toHaveClass(/is-revealed/);
 
     // 3. Phone Showcase (#demo) shows 5 chapters and syncs phone mockup on click
     const demoSection = page.locator('#demo');

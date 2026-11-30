@@ -78,14 +78,15 @@
           for (const card of cards) {
             gsap.fromTo(
               card,
-              { y: 16 },
+              { opacity: 0, y: 20 },
               {
+                opacity: 1,
                 y: 0,
-                duration: 0.45,
+                duration: 0.52,
                 ease: 'power2.out',
                 scrollTrigger: {
                   trigger: card,
-                  start: 'top 88%',
+                  start: 'top 90%',
                   once: true,
                 },
               }
@@ -123,33 +124,28 @@
 <section
   id="demo"
   aria-labelledby="demo-heading"
-  class="scroll-mt-24 py-14 sm:py-20 lg:py-28 px-4 sm:px-6"
+  class="scroll-mt-24 py-12 sm:py-18 lg:py-22 px-4 sm:px-6"
 >
   <div class="max-w-6xl mx-auto">
     <!-- Section Header -->
     <div class="max-w-2xl mx-auto lg:mx-0 text-center lg:text-left">
       <p
-        class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-[0.12em]"
-        style="
-          background-color: var(--bg-surface);
-          border-color: var(--border-highlight, var(--accent));
-          color: var(--accent);
-        "
+        class="text-xs font-bold uppercase tracking-[0.14em]"
+        style="color: var(--accent);"
       >
-        <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
         Interactive App Tour
       </p>
 
       <h2
         id="demo-heading"
-        class="mt-4 font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.12] text-balance"
+        class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.12] text-balance"
         style="color: var(--text-primary);"
       >
         Scroll through every screen — or tap directly inside.
       </h2>
 
       <p
-        class="mt-3.5 text-base sm:text-lg leading-relaxed"
+        class="mt-3 text-base leading-relaxed"
         style="color: var(--text-secondary);"
       >
         Watch the guided ledger tour respond as you scroll, or take control of the phone at any

@@ -1,0 +1,14 @@
+title = "Cash-IO Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic dummy encryption key fixture in E2EE bit-flip unit test"
+paths = [
+  '''^test/security_vulnerability_suite_test\.dart$'''
+]
+regexTarget = "match"
+regexes = [
+  '''correct_vault_key_256'''
+]

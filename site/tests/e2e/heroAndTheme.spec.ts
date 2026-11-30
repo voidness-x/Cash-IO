@@ -32,6 +32,9 @@ const MOCK_RELEASE_PAYLOAD = {
 };
 
 async function mockLatestRelease(page: Page): Promise<void> {
+  await page.route('https://fonts.googleapis.com/**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+  });
   await page.route(GITHUB_LATEST_RELEASE_URL, async (route) => {
     await route.fulfill({
       status: 200,
@@ -52,7 +55,7 @@ test.describe('Cash-IO Hero Section, Navbar & 8-Preset Theme Switcher', () => {
     await mockLatestRelease(page);
   });
 
-  test('defaults to Lavender Obsidian, displays CASH-IO wordmark, v3.3.0 release pill, and primary CTA', async ({
+  test('defaults to Lavender Obsidian, hides blinking release pill, renders floating pill navbar that compresses on scroll, and shows clean CTAs', async ({
     page,
   }) => {
     await page.goto('/');
@@ -62,10 +65,15 @@ test.describe('Cash-IO Hero Section, Navbar & 8-Preset Theme Switcher', () => {
 
     await expect(page.getByText('CASH-IO').first()).toBeVisible();
 
-    const releasePill = page.getByTestId('hero-release-pill');
-    await expect(releasePill).toBeVisible();
-    await expect(releasePill).toContainText('v3.3.0');
-    await expect(releasePill).toContainText('SHA-256');
+    // Blinking v3.3.0 pill above Cash-IO logo is removed
+    await expect(page.getByTestId('hero-release-pill')).toHaveCount(0);
+
+    // Floating pill navbar starts uncompressed and compresses cleanly on scroll
+    const navbar = page.getByTestId('floating-navbar');
+    await expect(navbar).toHaveAttribute('data-compressed', 'false');
+    await page.evaluate(() => window.scrollTo(0, 260));
+    await expect(navbar).toHaveAttribute('data-compressed', 'true');
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     const downloadCta = page.getByTestId('hero-download-cta');
     await expect(downloadCta).toBeVisible();
@@ -141,7 +149,7 @@ test.describe('Cash-IO Hero Section, Navbar & 8-Preset Theme Switcher', () => {
     });
 
     await page.goto('/');
-    await expect(page.getByTestId('hero-release-pill')).toContainText('v3.3.0');
+    await expect(page.getByTestId('hero-download-cta')).toBeVisible();
 
     const trigger = page.getByTestId('theme-switcher-trigger');
     await trigger.click();

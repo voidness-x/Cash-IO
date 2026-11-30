@@ -1,0 +1,2 @@
+# Gitleaks verified false positives (synthetic unit-test fixtures only — no real credentials)
+0b2078d22c5ed2274cb40fd028dd6844192e84e2:test/security_vulnerability_suite_test.dart:generic-api-key:65

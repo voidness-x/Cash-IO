@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { observeRevealCards } from '../../lib/motion/revealCards';
+
   interface SecurityPillar {
     id: 'invariant' | 'enclaves' | 'lockout' | 'ota-snapshots';
     badge: string;
@@ -16,7 +18,7 @@
       title: 'Strict Double-Entry Invariant',
       callout: 'Σ postings = 0',
       description:
-        'Every transaction writes balanced debit and credit legs in exact integer minor units — eliminating IEEE-754 floating-point drift and rejecting any unbalanced commit at the engine layer.',
+        'Every transaction writes balanced debit and credit legs in exact integer minor units — eliminating IEEE-754 floating-point drift and rejecting unbalanced commits at the engine layer.',
       guarantees: [
         'Zero floating-point drift via 64-bit integer minor units',
         'Atomic SQLite transaction boundary enforces Σ postings = 0',
@@ -44,7 +46,7 @@
       title: '5-Strike Brute-Force Lockout & Decoy Vaults',
       callout: '5-Strike / 30s Lockout',
       description:
-        'Repeated unlock failures trigger an enforced 30-second hardware lockout penalty, while optional Decoy Vaults and automatic clipboard sanitization protect sensitive credentials under coercion.',
+        'Repeated unlock failures trigger an enforced 30-second hardware lockout penalty, while optional Decoy Vaults and automatic clipboard sanitization protect credentials under coercion.',
       guarantees: [
         '5-strike brute-force throttle with 30s hardware lockout penalty',
         'Plausible-deniability Decoy Vaults under alternate passcodes',
@@ -67,42 +69,38 @@
       spanClass: 'md:col-span-7',
     },
   ];
+
+  let gridEl = $state<HTMLElement | null>(null);
+
+  $effect(() => {
+    if (!gridEl) return;
+    return observeRevealCards(gridEl, { staggerMs: 135 });
+  });
 </script>
 
 <section
   id="security"
   aria-labelledby="security-heading"
-  class="scroll-mt-24 py-16 sm:py-24 px-4 sm:px-6 border-t"
-  style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));"
+  class="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 border-t"
+  style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
 >
   <div class="max-w-6xl mx-auto">
     <!-- Section Header -->
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
       <div class="max-w-2xl">
-        <p
-          class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-[0.12em]"
-          style="
-            background-color: var(--bg-surface);
-            border-color: var(--border-highlight, var(--accent));
-            color: var(--accent);
-          "
-        >
-          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
+        <p class="text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--accent);">
           Security Architecture
         </p>
 
         <h2
           id="security-heading"
-          class="mt-4 font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.12] text-balance"
+          class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.12] text-balance"
           style="color: var(--text-primary);"
         >
           Cryptographic guarantees you can audit line by line.
         </h2>
 
-        <p
-          class="mt-3.5 text-base sm:text-lg leading-relaxed"
-          style="color: var(--text-secondary);"
-        >
+        <p class="mt-3 text-base leading-relaxed" style="color: var(--text-secondary);">
           No cloud login, no bank-credential scraping, no third-party telemetry SDKs. Every layer
           assumes a hostile network and verifies math locally.
         </p>
@@ -112,16 +110,16 @@
         href="https://github.com/voidness-x/Cash-IO/blob/main/SECURITY.md"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex items-center justify-center gap-2 self-start lg:self-auto min-h-[44px] px-4 py-2.5 rounded-full border text-sm font-bold font-display transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        class="inline-flex items-center justify-center gap-2 self-start lg:self-auto min-h-[42px] px-4 py-2 rounded-full border text-sm font-bold font-display transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         style="
           background-color: var(--bg-surface);
-          border-color: var(--border-highlight, var(--accent));
+          border-color: var(--border-hairline, rgba(178, 178, 178, 0.2));
           color: var(--text-primary);
         "
       >
         <svg
-          width="16"
-          height="16"
+          width="15"
+          height="15"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
@@ -145,10 +143,12 @@
       </a>
     </div>
 
-    <!-- High-Trust Obsidian Bento Grid -->
-    <div class="mt-10 grid grid-cols-1 md:grid-cols-12 gap-5">
+    <!-- High-Trust Obsidian Bento Grid (Fades in one-by-one on scroll) -->
+    <div bind:this={gridEl} class="mt-9 grid grid-cols-1 md:grid-cols-12 gap-5">
       {#each SECURITY_PILLARS as pillar (pillar.id)}
         <article
+          data-reveal-card
+          data-testid="security-card-{pillar.id}"
           class="{pillar.spanClass} rounded-[22px] p-6 sm:p-7 border flex flex-col justify-between"
           style="
             background-color: var(--bg-surface);
@@ -254,7 +254,10 @@
               {pillar.title}
             </h3>
 
-            <p class="mt-2.5 text-sm sm:text-[15px] leading-relaxed" style="color: var(--text-secondary);">
+            <p
+              class="mt-2 text-sm sm:text-[15px] leading-relaxed"
+              style="color: var(--text-secondary);"
+            >
               {pillar.description}
             </p>
           </div>

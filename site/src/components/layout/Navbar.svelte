@@ -10,7 +10,9 @@
     release: ReleaseInfo | null;
   }
 
-  let { theme, release }: Props = $props();
+  let { theme, release: _release }: Props = $props();
+
+  let isScrolled = $state(false);
 
   const navLinks = [
     { label: 'Demo', href: '#demo' },
@@ -19,94 +21,89 @@
     { label: 'Download', href: '#download' },
   ] as const;
 
-  const liveTag = $derived(release && !release.isFallback ? release.tag : null);
+  $effect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleScroll = (): void => {
+      isScrolled = window.scrollY > 32;
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  });
 </script>
 
 <header
-  class="sticky top-0 z-40 w-full border-b transition-colors duration-200"
-  style="
-    background-color: var(--bg-glass, rgba(22, 29, 43, 0.88));
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-  "
+  data-testid="floating-navbar"
+  data-compressed={isScrolled ? 'true' : 'false'}
+  class="sticky top-0 z-40 w-full pointer-events-none px-4 sm:px-6 transition-[padding] duration-300 ease-out {isScrolled
+    ? 'pt-2.5 pb-1'
+    : 'pt-4 pb-2'}"
 >
-  <div class="max-w-6xl mx-auto px-4 sm:px-6">
-    <!-- Primary Bar -->
-    <div class="h-16 flex items-center justify-between gap-2 sm:gap-4">
-      <!-- Brand Lockup -->
-      <a
-        href="#top"
-        aria-label="Cash-IO home"
-        class="inline-flex items-center gap-2.5 shrink-0 rounded-lg py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-      >
-        <VaultOMark size={26} />
-        <CashIOLogo size="sm" showSubtitle={false} />
-      </a>
+  <div
+    data-testid="floating-navbar-pill"
+    class="pointer-events-auto mx-auto border backdrop-blur-xl transition-[max-width,padding,box-shadow,border-color] duration-300 ease-out rounded-[24px] md:rounded-full {isScrolled
+      ? 'max-w-3xl px-4 py-1.5 shadow-2xl'
+      : 'max-w-5xl px-5 py-2.5 shadow-lg'}"
+    style="
+      background-color: var(--bg-glass, rgba(22, 29, 43, 0.86));
+      border-color: {isScrolled
+        ? 'var(--border-highlight, var(--accent))'
+        : 'var(--border-hairline, rgba(178, 178, 178, 0.18))'};
+    "
+  >
+    <!-- Primary Bar: symmetric 3-column grid on desktop so nav links stay dead-center -->
+    <div
+      class="flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-3 transition-[min-height] duration-300 {isScrolled
+        ? 'min-h-[44px]'
+        : 'min-h-[50px]'}"
+    >
+      <!-- Left: Brand Lockup -->
+      <div class="flex items-center justify-start">
+        <a
+          href="#top"
+          aria-label="Cash-IO home"
+          class="inline-flex items-center gap-2.5 shrink-0 rounded-full py-1 px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        >
+          <VaultOMark size={isScrolled ? 22 : 25} />
+          <CashIOLogo size="sm" showSubtitle={false} />
+        </a>
+      </div>
 
-      <!-- Desktop Anchor Navigation -->
-      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1">
+      <!-- Center: Mathematically Centered Desktop Navigation -->
+      <nav
+        aria-label="Primary navigation"
+        class="hidden md:flex items-center justify-center gap-1"
+      >
         {#each navLinks as link (link.href)}
           <a
             href={link.href}
-            class="px-3.5 py-2 rounded-full text-sm font-semibold transition-colors duration-150 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            style="color: var(--text-secondary);"
+            class="nav-pill-link px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
             {link.label}
           </a>
         {/each}
       </nav>
 
-      <!-- Right Controls: Theme Switcher + Compact Download APK CTA -->
-      <div class="flex items-center gap-2 shrink-0">
-        <ThemeSwitcher {theme} />
-
-        <a
-          href="#download"
-          class="inline-flex items-center gap-1.5 min-h-[40px] px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold font-display tracking-tight border shadow-sm transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-          style="
-            background-color: var(--accent);
-            color: var(--on-accent, #0B0F17);
-            border-color: var(--accent-light);
-          "
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            class="shrink-0"
-          >
-            <path
-              d="M12 4V15M12 15L7.5 10.5M12 15L16.5 10.5M5 19H19"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <span>Download APK</span>
-          {#if liveTag}
-            <span class="hidden lg:inline opacity-80 text-[11px] font-semibold">
-              {liveTag}
-            </span>
-          {/if}
-        </a>
+      <!-- Right: Theme Switcher (clean single control, zero redundant download clutter) -->
+      <div class="flex items-center justify-end shrink-0">
+        <ThemeSwitcher {theme} compact={isScrolled} />
       </div>
     </div>
 
     <!-- Compact Mobile Horizontal Anchor Bar (Zero Overflow) -->
     <nav
       aria-label="Mobile section navigation"
-      class="flex md:hidden items-center justify-between gap-1 py-1.5 border-t"
+      class="flex md:hidden items-center justify-between gap-1 mt-1.5 pt-1.5 border-t"
       style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));"
     >
       {#each navLinks as link (link.href)}
         <a
           href={link.href}
-          class="flex-1 text-center py-1.5 px-2 rounded-full text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-          style="color: var(--text-secondary);"
+          class="nav-pill-link flex-1 text-center py-1 px-2 rounded-full text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           {link.label}
         </a>
@@ -114,3 +111,15 @@
     </nav>
   </div>
 </header>
+
+<style>
+  .nav-pill-link {
+    color: var(--text-secondary);
+  }
+
+  .nav-pill-link:hover,
+  .nav-pill-link:focus-visible {
+    color: var(--text-primary);
+    background-color: var(--accent-soft, rgba(157, 141, 241, 0.14));
+  }
+</style>

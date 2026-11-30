@@ -130,7 +130,7 @@ test.describe('Security, Accessibility, Core Web Vitals & Bundle Budget', () => 
 
     await mockLatestRelease(page);
     await page.goto('/');
-    await expect(page.getByTestId('hero-release-pill')).toContainText('v3.3.0');
+    await expect(page.getByTestId('download-version')).toContainText('v3.3.0');
 
     // 1. Favicon SVG data URI present (eliminates /favicon.ico 404s)
     const faviconInfo = await page.evaluate(() => {
@@ -218,7 +218,7 @@ test.describe('Security, Accessibility, Core Web Vitals & Bundle Budget', () => 
 
     await mockLatestRelease(page);
     await page.goto('/');
-    await expect(page.getByTestId('hero-release-pill')).toContainText('v3.3.0');
+    await expect(page.getByTestId('download-version')).toContainText('v3.3.0');
 
     // Scroll through every major section
     for (const selector of ['#top', '#demo', '#stack', '#security', '#download', 'footer']) {

@@ -5,6 +5,7 @@
     type ApkVariant,
     type ReleaseInfo,
   } from '../../lib/releases/githubReleases';
+  import { observeRevealCards } from '../../lib/motion/revealCards';
 
   interface Props {
     release: ReleaseInfo | null;
@@ -12,6 +13,12 @@
   }
 
   let { release, loading = false }: Props = $props();
+  let sectionContainerEl = $state<HTMLElement | null>(null);
+
+  $effect(() => {
+    if (!sectionContainerEl) return;
+    return observeRevealCards(sectionContainerEl, { staggerMs: 120 });
+  });
 
   let selectedVariant = $state<ApkVariant>('universal');
   let copiedSha = $state(false);
@@ -135,34 +142,29 @@
 <section
   id="download"
   aria-labelledby="download-heading"
-  class="scroll-mt-24 py-16 sm:py-24 px-4 sm:px-6 border-t"
-  style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));"
+  class="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 border-t"
+  style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
 >
-  <div class="max-w-5xl mx-auto">
+  <div bind:this={sectionContainerEl} class="max-w-5xl mx-auto">
     <!-- Section Header -->
     <div class="text-center max-w-2xl mx-auto">
       <p
-        class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-[0.12em]"
-        style="
-          background-color: var(--bg-surface);
-          border-color: var(--border-highlight, var(--accent));
-          color: var(--accent);
-        "
+        class="text-xs font-bold uppercase tracking-[0.14em]"
+        style="color: var(--accent);"
       >
-        <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
         Direct Signed Android Releases
       </p>
 
       <h2
         id="download-heading"
-        class="mt-4 font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.12] text-balance"
+        class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.12] text-balance"
         style="color: var(--text-primary);"
       >
         Download Cash-IO for Android.
       </h2>
 
       <p
-        class="mt-3.5 text-base sm:text-lg leading-relaxed"
+        class="mt-3 text-base leading-relaxed"
         style="color: var(--text-secondary);"
       >
         Fetched directly from signed GitHub Releases with transparent SHA-256 checksums — zero
@@ -172,7 +174,8 @@
 
     <!-- Primary Download Hub Card -->
     <div
-      class="mt-10 rounded-[26px] p-6 sm:p-8 lg:p-10 border shadow-2xl"
+      data-reveal-card
+      class="mt-9 rounded-[26px] p-6 sm:p-8 lg:p-10 border shadow-2xl"
       style="
         background-color: var(--bg-surface);
         border-color: var(--border-highlight, var(--accent));
@@ -513,6 +516,7 @@
       <ol class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
         {#each SIDELOAD_STEPS as item (item.step)}
           <li
+            data-reveal-card
             class="rounded-[18px] p-5 border"
             style="
               background-color: var(--bg-surface);

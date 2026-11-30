@@ -1,378 +1,247 @@
 <script lang="ts">
-  import { loadGsapScrollTrigger } from '../../lib/motion/loadScrollTrigger';
+  import { observeRevealCards } from '../../lib/motion/revealCards';
 
   interface StackItem {
-    id: 'flutter' | 'rust' | 'sqlite' | 'shorebird' | 'github-actions';
+    id: 'flutter' | 'dart' | 'rust' | 'sqlite' | 'shorebird' | 'github-actions';
     name: string;
     role: string;
     summary: string;
-    specs: readonly string[];
-    spanClass: string;
+    brandHex: string;
+    brandGlow: string;
   }
-
-  const PIPELINE_STAGES = [
-    {
-      step: '01',
-      layer: 'Presentation',
-      tech: 'Flutter & Dart',
-      detail: '60fps UI & Custom Painters',
-    },
-    {
-      step: '02',
-      layer: 'Domain / Crypto',
-      tech: 'Rust (cashio_core)',
-      detail: 'Argon2id + AES-256-GCM + CRDT',
-    },
-    {
-      step: '03',
-      layer: 'Persistence',
-      tech: 'SQLite',
-      detail: 'Atomic Zero-Sum Ledger',
-    },
-    {
-      step: '04',
-      layer: 'Signed Delivery',
-      tech: 'Shorebird & GitHub Actions',
-      detail: 'CI Audit + OTA + Signed APKs',
-    },
-  ] as const;
 
   const STACK_ITEMS: readonly StackItem[] = [
     {
       id: 'flutter',
-      name: 'Flutter & Dart',
-      role: 'Presentation Layer',
-      summary:
-        '60fps cross-platform UI crafted with the Lavender Obsidian design system, hardware-accelerated shaders, and custom painters for financial graphs and vault indicators.',
-      specs: ['60fps Impeller UI', 'Lavender Obsidian Tokens', 'Custom Painters'],
-      spanClass: 'md:col-span-3',
+      name: 'Flutter',
+      role: 'Cross-Platform UI',
+      summary: '60fps Impeller rendering, frosted obsidian surfaces, and custom vault painters.',
+      brandHex: '#42A5F5',
+      brandGlow: 'rgba(66, 165, 245, 0.22)',
+    },
+    {
+      id: 'dart',
+      name: 'Dart',
+      role: 'Application Logic',
+      summary: 'Sound null-safe domain services, isolate crypto bridges, and strict command routing.',
+      brandHex: '#00B4AB',
+      brandGlow: 'rgba(0, 180, 171, 0.22)',
     },
     {
       id: 'rust',
-      name: 'Rust (cashio_core)',
-      role: 'Cryptographic & Ledger Core',
-      summary:
-        'Memory-safe native engine executing Argon2id key derivation, authenticated AES-256-GCM vault encryption, and deterministic CRDT Lamport sync without GC pauses.',
-      specs: ['Argon2id KDF', 'AES-256-GCM', 'CRDT Lamport Sync'],
-      spanClass: 'md:col-span-3',
+      name: 'Rust',
+      role: 'cashio_core Engine',
+      summary: 'Memory-safe Argon2id KDF, AES-256-GCM encryption, and CRDT Lamport sync.',
+      brandHex: '#F74C00',
+      brandGlow: 'rgba(247, 76, 0, 0.24)',
     },
     {
       id: 'sqlite',
       name: 'SQLite',
-      role: 'Encrypted Local Persistence',
-      summary:
-        'Atomic double-entry ledger stored locally with integer minor-unit precision and composite indices for sub-millisecond multi-currency balance queries.',
-      specs: ['Atomic Double-Entry', 'Integer Minor Units', 'Composite Indices'],
-      spanClass: 'md:col-span-2',
+      role: 'Atomic Local Ledger',
+      summary: 'Encrypted on-device double-entry tables with integer minor-unit precision.',
+      brandHex: '#0F80CC',
+      brandGlow: 'rgba(15, 128, 204, 0.24)',
     },
     {
       id: 'shorebird',
       name: 'Shorebird',
       role: 'Self-Healing OTA',
-      summary:
-        'Store-independent over-the-air code push wrapped with invariant-gated rollbacks so patches never compromise vault integrity.',
-      specs: ['Store-Independent OTA', 'Invariant-Gated Rollback'],
-      spanClass: 'md:col-span-2',
+      summary: 'Store-independent code push wrapped with invariant-gated automatic rollbacks.',
+      brandHex: '#38BDF8',
+      brandGlow: 'rgba(56, 189, 248, 0.22)',
     },
     {
       id: 'github-actions',
-      name: 'GitHub Actions & Releases',
-      role: 'Verifiable Supply Chain',
-      summary:
-        'Automated CI lint and test matrix, DevSecOps static auditing, and reproducible signed APK distribution with published SHA-256 digests.',
-      specs: ['CI Lint & Test Matrix', 'DevSecOps Audit', 'Signed APKs'],
-      spanClass: 'md:col-span-2',
+      name: 'GitHub Actions',
+      role: 'Verifiable CI & Releases',
+      summary: 'Automated security audits, test matrix gates, and signed SHA-256 APK builds.',
+      brandHex: '#2088FF',
+      brandGlow: 'rgba(32, 136, 255, 0.24)',
     },
   ];
 
   let gridEl = $state<HTMLElement | null>(null);
 
   $effect(() => {
-    if (typeof window === 'undefined' || !gridEl) return;
-
-    const triggerEl = gridEl;
-    const cards = Array.from(triggerEl.querySelectorAll<HTMLElement>('[data-stack-card]'));
-    if (cards.length === 0) return;
-
-    let cancelled = false;
-    let mm: { revert: () => void } | undefined;
-
-    void loadGsapScrollTrigger()
-      .then(({ gsap }) => {
-        if (cancelled) return;
-
-        const matchMedia = gsap.matchMedia();
-        mm = matchMedia;
-
-        matchMedia.add('(prefers-reduced-motion: no-preference)', () => {
-          gsap.fromTo(
-            cards,
-            { y: 18 },
-            {
-              y: 0,
-              duration: 0.45,
-              stagger: 0.06,
-              ease: 'power2.out',
-              scrollTrigger: {
-                trigger: triggerEl,
-                start: 'top 85%',
-                once: true,
-              },
-            }
-          );
-        });
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-      mm?.revert();
-    };
+    if (!gridEl) return;
+    return observeRevealCards(gridEl, { staggerMs: 95 });
   });
 </script>
 
 <section
   id="stack"
   aria-labelledby="stack-heading"
-  class="scroll-mt-24 py-16 sm:py-24 px-4 sm:px-6 border-t"
-  style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));"
+  class="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 border-t"
+  style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
 >
   <div class="max-w-6xl mx-auto">
     <!-- Section Header -->
-    <div class="max-w-2xl">
+    <div class="max-w-2xl mx-auto text-center">
       <p
-        class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-[0.12em]"
-        style="
-          background-color: var(--bg-surface);
-          border-color: var(--border-highlight, var(--accent));
-          color: var(--accent);
-        "
+        class="text-xs font-bold uppercase tracking-[0.14em]"
+        style="color: var(--accent);"
       >
-        <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
         Engineering Stack
       </p>
 
       <h2
         id="stack-heading"
-        class="mt-4 font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.12] text-balance"
+        class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.12] text-balance"
         style="color: var(--text-primary);"
       >
-        Native precision from UI pixels down to disk bytes.
+        Built with battle-tested native tools.
       </h2>
 
       <p
-        class="mt-3.5 text-base sm:text-lg leading-relaxed"
+        class="mt-3 text-base leading-relaxed"
         style="color: var(--text-secondary);"
       >
-        Cash-IO pairs a fluid Flutter interface with a Rust cryptographic core, an atomic SQLite
-        ledger, and verifiable CI-signed Android releases.
+        Hover over each technology to inspect the official stack powering Cash-IO from UI pixels to
+        encrypted disk bytes.
       </p>
     </div>
 
-    <!-- Animated Architecture Data-Flow Pipeline -->
+    <!-- 6 Boxed Official Logo Cards (Monochrome -> Brand Color on Hover) -->
     <div
-      aria-label="Architecture data-flow pipeline"
-      class="mt-10 rounded-[22px] p-5 sm:p-6 border"
-      style="
-        background-color: var(--bg-surface);
-        border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-      "
+      bind:this={gridEl}
+      class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
     >
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <span
-          class="text-xs font-bold uppercase tracking-[0.12em]"
-          style="color: var(--text-muted);"
-        >
-          Architecture Data-Flow Pipeline
-        </span>
-        <span
-          class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold"
-          style="color: var(--accent);"
-        >
-          <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--accent);"></span>
-          100% Local Execution Boundary
-        </span>
-      </div>
-
-      <ol class="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center gap-3 list-none p-0 m-0">
-        {#each PIPELINE_STAGES as stage, index (stage.step)}
-          <li
-            class="rounded-[16px] p-4 border"
-            style="
-              background-color: var(--bg-elevated);
-              border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-            "
-          >
-            <div class="flex items-center justify-between gap-2">
-              <span
-                class="text-[11px] font-mono font-bold"
-                style="color: var(--accent);"
-              >
-                {stage.step} · {stage.layer}
-              </span>
-            </div>
-            <p
-              class="mt-1.5 font-display text-sm font-extrabold tracking-tight"
-              style="color: var(--text-primary);"
-            >
-              {stage.tech}
-            </p>
-            <p class="mt-0.5 text-xs" style="color: var(--text-secondary);">
-              {stage.detail}
-            </p>
-          </li>
-
-          {#if index < PIPELINE_STAGES.length - 1}
-            <li aria-hidden="true" class="flex items-center justify-center">
-              <!-- Desktop horizontal animated data-flow rail -->
-              <div class="hidden lg:flex items-center relative w-9 h-4">
-                <span
-                  class="w-full h-[2px] rounded-full opacity-40"
-                  style="background-color: var(--accent);"
-                ></span>
-                <span
-                  class="pipeline-pulse-x absolute left-0 w-2.5 h-2.5 rounded-full"
-                  style="background-color: var(--accent-light, var(--accent));"
-                ></span>
-              </div>
-
-              <!-- Mobile vertical animated data-flow rail -->
-              <div class="flex lg:hidden items-center justify-center relative h-6 w-4">
-                <span
-                  class="h-full w-[2px] rounded-full opacity-40"
-                  style="background-color: var(--accent);"
-                ></span>
-                <span
-                  class="pipeline-pulse-y absolute top-0 w-2 h-2 rounded-full"
-                  style="background-color: var(--accent-light, var(--accent));"
-                ></span>
-              </div>
-            </li>
-          {/if}
-        {/each}
-      </ol>
-    </div>
-
-    <!-- 5-Tool Bento Grid -->
-    <div bind:this={gridEl} class="mt-6 grid grid-cols-1 md:grid-cols-6 gap-5">
       {#each STACK_ITEMS as item (item.id)}
         <article
           data-stack-card
-          class="stack-card {item.spanClass} rounded-[22px] p-6 border flex flex-col justify-between transition-colors duration-200"
+          data-reveal-card
+          data-testid="tech-logo-card-{item.id}"
+          class="tech-logo-card group rounded-[22px] p-6 border flex flex-col items-start text-left"
           style="
-            background-color: var(--bg-surface);
-            border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
+            --brand-hex: {item.brandHex};
+            --brand-glow: {item.brandGlow};
           "
         >
-          <div>
-            <div class="flex items-center justify-between gap-3">
-              <div
-                class="w-11 h-11 rounded-[14px] border flex items-center justify-center shrink-0"
-                style="
-                  background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-                  border-color: var(--border-highlight, var(--accent));
-                  color: var(--accent);
-                "
-              >
-                {#if item.id === 'flutter'}
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M14.5 3L5.5 12L8.3 14.8L20 3H14.5ZM14.5 11.2L9.7 16L14.5 20.8H20L15.2 16L20 11.2H14.5Z"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                {:else if item.id === 'rust'}
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.9" />
-                    <circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.9" />
-                    <path
-                      d="M12 2.5V5M12 19V21.5M2.5 12H5M19 12H21.5M5.3 5.3L7.1 7.1M16.9 16.9L18.7 18.7M18.7 5.3L16.9 7.1M7.1 16.9L5.3 18.7"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                {:else if item.id === 'sqlite'}
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <ellipse cx="12" cy="6" rx="7.5" ry="3" stroke="currentColor" stroke-width="1.9" />
-                    <path
-                      d="M4.5 6V12C4.5 13.7 7.9 15 12 15C16.1 15 19.5 13.7 19.5 12V6"
-                      stroke="currentColor"
-                      stroke-width="1.9"
-                    />
-                    <path
-                      d="M4.5 12V18C4.5 19.7 7.9 21 12 21C16.1 21 19.5 19.7 19.5 18V12"
-                      stroke="currentColor"
-                      stroke-width="1.9"
-                    />
-                  </svg>
-                {:else if item.id === 'shorebird'}
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path
-                      d="M4 15.5C6.5 10.5 11.5 7 19.5 6.5C17.5 11.5 14 15.5 9.5 17.5L4 15.5Z"
-                      stroke="currentColor"
-                      stroke-width="1.9"
-                      stroke-linejoin="round"
-                    />
-                    <path
-                      d="M9.5 17.5L13 20.5M14.5 11.5L19.5 14"
-                      stroke="currentColor"
-                      stroke-width="1.9"
-                      stroke-linecap="round"
-                    />
-                  </svg>
-                {:else}
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="6.5" cy="6.5" r="2.5" stroke="currentColor" stroke-width="1.9" />
-                    <circle cx="17.5" cy="17.5" r="2.5" stroke="currentColor" stroke-width="1.9" />
-                    <circle cx="17.5" cy="6.5" r="2.5" stroke="currentColor" stroke-width="1.9" />
-                    <path
-                      d="M6.5 9V17.5H15M17.5 9V15"
-                      stroke="currentColor"
-                      stroke-width="1.9"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    />
-                  </svg>
-                {/if}
-              </div>
-
-              <span
-                class="text-[11px] font-bold uppercase tracking-[0.11em]"
-                style="color: var(--text-muted);"
-              >
-                {item.role}
-              </span>
+          <div class="w-full flex items-center justify-between gap-3">
+            <!-- Official Technology Logo Box (Monochrome -> Official Brand Color on hover/focus) -->
+            <div class="tech-logo-box w-14 h-14 rounded-[16px] border flex items-center justify-center shrink-0">
+              {#if item.id === 'flutter'}
+                <!-- Official Flutter Geometric Wings -->
+                <svg
+                  class="tech-brand-svg w-8 h-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="M14.314 0L2.3 12L6 15.7L21.684 0H14.314Z" fill="#54C5F8" />
+                  <path d="M14.314 11.072L7.857 17.53L11.557 21.23L21.684 11.072H14.314Z" fill="#54C5F8" />
+                  <path d="M11.557 21.23L14.314 24H21.684L15.257 17.53L11.557 21.23Z" fill="#01579B" />
+                  <path d="M7.857 17.53L11.557 13.83L15.257 17.53L11.557 21.23L7.857 17.53Z" fill="#29B6F6" />
+                </svg>
+              {:else if item.id === 'dart'}
+                <!-- Official Dart Folded Arrow -->
+                <svg
+                  class="tech-brand-svg w-8 h-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="M4.5 6.8L17.6 19.9H10.1L4.5 14.3V6.8Z" fill="#01579B" />
+                  <path d="M6.8 4.5H14.3L19.9 10.1V17.6L6.8 4.5Z" fill="#40C4FF" />
+                  <path d="M4.5 6.8L6.8 4.5L19.9 17.6L17.6 19.9L4.5 6.8Z" fill="#29B6F6" />
+                  <path d="M4.5 6.8L6.8 4.5H13.2L17.6 8.9V19.9L4.5 6.8Z" fill="#00B4AB" fill-opacity="0.72" />
+                </svg>
+              {:else if item.id === 'rust'}
+                <!-- Official Rust Gear + Bold R Emblem -->
+                <svg
+                  class="tech-brand-svg w-8 h-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="8.2" stroke="#F74C00" stroke-width="2.1" />
+                  <path
+                    d="M12 1.6V4M12 20V22.4M1.6 12H4M20 12H22.4M4.6 4.6L6.3 6.3M17.7 17.7L19.4 19.4M19.4 4.6L17.7 6.3M6.3 17.7L4.6 19.4"
+                    stroke="#CE422B"
+                    stroke-width="2.1"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M8.5 15.8V8.2H12.9C14.4 8.2 15.4 9.1 15.4 10.5C15.4 11.7 14.6 12.5 13.4 12.7L15.6 15.8H13.3L11.4 12.9H10.5V15.8H8.5ZM10.5 11.3H12.5C13.1 11.3 13.5 10.9 13.5 10.4C13.5 9.9 13.1 9.6 12.5 9.6H10.5V11.3Z"
+                    fill="#F74C00"
+                  />
+                </svg>
+              {:else if item.id === 'sqlite'}
+                <!-- Official SQLite Feather + Database Shield -->
+                <svg
+                  class="tech-brand-svg w-8 h-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <rect x="2.5" y="3" width="14" height="17" rx="3" fill="#003B57" />
+                  <path d="M5.5 7.5H13.5M5.5 11.5H11.5M5.5 15.5H10" stroke="#4FC3F7" stroke-width="1.6" stroke-linecap="round" />
+                  <path
+                    d="M21.5 3.5C17.2 4.6 13.8 8.3 11.9 13.8L10.4 20.8L12.1 20.2C14.1 16.3 16.4 13.8 19.7 11.6C18.1 11.5 16.8 11.9 15.7 12.6C17.8 9.6 20 7.1 21.5 3.5Z"
+                    fill="#0F80CC"
+                  />
+                  <path
+                    d="M11.6 19.8C13.2 14.5 16.2 9.4 20.6 4.7"
+                    stroke="#81D4FA"
+                    stroke-width="1.2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              {:else if item.id === 'shorebird'}
+                <!-- Official Shorebird Soaring Wing Mark -->
+                <svg
+                  class="tech-brand-svg w-8 h-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.5 15.5C5.6 9.8 11.3 6.2 21.2 5.2C18.4 10.6 14.5 14.9 9.2 17.4L2.5 15.5Z"
+                    fill="#38BDF8"
+                  />
+                  <path
+                    d="M9.2 17.4L13.5 21L16.1 15.2L9.2 17.4Z"
+                    fill="#0284C7"
+                  />
+                  <path
+                    d="M13.8 11.4L21.5 13.5L15.4 15.1L13.8 11.4Z"
+                    fill="#00B4D8"
+                  />
+                </svg>
+              {:else}
+                <!-- Official GitHub Actions Play Workflow Mark -->
+                <svg
+                  class="tech-brand-svg w-8 h-8"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9.5" stroke="#2088FF" stroke-width="2" fill="rgba(32, 136, 255, 0.14)" />
+                  <path d="M10 8.2L16.2 12L10 15.8V8.2Z" fill="#2088FF" />
+                  <circle cx="12" cy="2.5" r="1.6" fill="#79B8FF" />
+                  <circle cx="21.5" cy="12" r="1.6" fill="#79B8FF" />
+                </svg>
+              {/if}
             </div>
 
-            <h3
-              class="mt-4 font-display text-xl font-extrabold tracking-tight"
-              style="color: var(--text-primary);"
+            <span
+              class="text-[11px] font-bold uppercase tracking-[0.1em]"
+              style="color: var(--text-muted);"
             >
-              {item.name}
-            </h3>
-
-            <p class="mt-2 text-sm leading-relaxed" style="color: var(--text-secondary);">
-              {item.summary}
-            </p>
+              {item.role}
+            </span>
           </div>
 
-          <ul class="mt-5 flex flex-wrap gap-2 list-none p-0 m-0">
-            {#each item.specs as spec (spec)}
-              <li
-                class="px-2.5 py-1 rounded-full border text-[11px] font-mono font-semibold"
-                style="
-                  background-color: var(--bg-elevated);
-                  border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-                  color: var(--text-primary);
-                "
-              >
-                {spec}
-              </li>
-            {/each}
-          </ul>
+          <h3
+            class="tech-card-title mt-5 font-display text-lg font-extrabold tracking-tight transition-colors duration-200"
+          >
+            {item.name}
+          </h3>
+
+          <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-secondary);">
+            {item.summary}
+          </p>
         </article>
       {/each}
     </div>
@@ -380,57 +249,57 @@
 </section>
 
 <style>
-  .stack-card {
-    will-change: transform;
+  .tech-logo-card {
+    background-color: var(--bg-surface);
+    border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
   }
 
-  .pipeline-pulse-x,
-  .pipeline-pulse-y {
-    will-change: transform, opacity;
-    opacity: 0.85;
+  .tech-logo-box {
+    background-color: var(--bg-elevated);
+    border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
+    transition:
+      border-color 260ms ease,
+      box-shadow 260ms ease,
+      background-color 260ms ease;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .pipeline-pulse-x {
-      animation: flow-x 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-
-    .pipeline-pulse-y {
-      animation: flow-y 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
+  .tech-brand-svg {
+    filter: grayscale(100%) saturate(0%) contrast(1.05);
+    opacity: 0.72;
+    transition:
+      filter 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 280ms ease,
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  @keyframes flow-x {
-    0% {
-      transform: translateX(0);
-      opacity: 0;
-    }
-    20% {
-      opacity: 1;
-    }
-    80% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateX(26px);
-      opacity: 0;
-    }
+  .tech-card-title {
+    color: var(--text-primary);
   }
 
-  @keyframes flow-y {
-    0% {
-      transform: translateY(0);
-      opacity: 0;
-    }
-    20% {
-      opacity: 1;
-    }
-    80% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(16px);
-      opacity: 0;
+  .tech-logo-card:hover,
+  .tech-logo-card:focus-within {
+    border-color: var(--brand-hex);
+    box-shadow: 0 12px 32px -12px var(--brand-glow);
+  }
+
+  .tech-logo-card:hover .tech-logo-box,
+  .tech-logo-card:focus-within .tech-logo-box {
+    border-color: var(--brand-hex);
+    background-color: color-mix(in srgb, var(--brand-hex) 12%, var(--bg-elevated));
+    box-shadow: 0 0 20px var(--brand-glow);
+  }
+
+  .tech-logo-card:hover .tech-brand-svg,
+  .tech-logo-card:focus-within .tech-brand-svg {
+    filter: grayscale(0%) saturate(110%) contrast(1);
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tech-logo-card:hover .tech-brand-svg,
+    .tech-logo-card:focus-within .tech-brand-svg {
+      transform: none;
     }
   }
 </style>

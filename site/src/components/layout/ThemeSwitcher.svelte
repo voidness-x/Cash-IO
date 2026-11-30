@@ -4,9 +4,10 @@
 
   interface Props {
     theme: ThemeController;
+    compact?: boolean;
   }
 
-  let { theme }: Props = $props();
+  let { theme, compact = false }: Props = $props();
 
   let isOpen = $state(false);
   let containerEl = $state<HTMLDivElement | null>(null);
@@ -66,7 +67,9 @@
     aria-controls={popoverId}
     aria-label="Open Theme Studio switcher"
     onclick={togglePopover}
-    class="inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+    class="inline-flex items-center gap-2 {compact
+      ? 'min-h-[36px] px-2.5 py-1'
+      : 'min-h-[40px] px-3 py-1.5'} rounded-full border text-xs font-semibold cursor-pointer transition-[padding,min-height,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
     style="
       background-color: var(--bg-surface);
       border-color: {isOpen
@@ -112,7 +115,9 @@
       role="dialog"
       aria-label="Cash-IO Theme Studio"
       data-testid="theme-switcher-popover"
-      class="fixed inset-x-3 top-[6.75rem] max-h-[calc(100vh-7.5rem)] md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2.5 md:w-[392px] md:max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-[20px] border p-4 shadow-2xl z-50"
+      class="fixed inset-x-4 {compact
+        ? 'top-[6.5rem]'
+        : 'top-[7.5rem]'} max-h-[calc(100vh-8rem)] md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-3 md:w-[392px] md:max-h-[calc(100vh-6rem)] overflow-y-auto rounded-[20px] border p-4 shadow-2xl z-50"
       style="
         background-color: var(--bg-glass, var(--bg-surface));
         backdrop-filter: blur(18px);

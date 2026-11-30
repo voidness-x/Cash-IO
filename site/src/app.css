@@ -73,3 +73,23 @@
     font-family: var(--font-display);
   }
 }
+
+/* Sequential one-by-one card fade-in (100% visible immediately under prefers-reduced-motion: reduce) */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-card] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 240ms ease,
+      box-shadow 240ms ease,
+      background-color 200ms ease;
+    will-change: opacity, transform;
+  }
+
+  [data-reveal-card].is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
