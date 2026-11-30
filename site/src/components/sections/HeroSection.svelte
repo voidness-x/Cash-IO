@@ -11,6 +11,7 @@
 
 <section
   id="top"
+  data-snap-section
   aria-labelledby="hero-heading"
   class="relative min-h-[100svh] overflow-hidden flex flex-col justify-center pt-28 pb-16 sm:pt-24 sm:pb-20 px-4 sm:px-6"
 >

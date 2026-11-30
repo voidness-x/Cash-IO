@@ -1,7 +1,6 @@
 /**
- * Frame-rate-independent inertial smooth wheel scrolling (60Hz / 100Hz / 144Hz+).
- * - Fixes async browser `scroll` event cancellation by tracking `lastWrittenY`
- *   instead of a synchronous boolean flag.
+ * Frame-rate-independent inertial smooth wheel scrolling (60Hz / 100Hz / 144Hz+)
+ * with gentle sticky-center section alignment for `[data-snap-section]` blocks.
  * - Preserves native `position: sticky`, native `window.scrollY`, inner scrollables,
  *   keyboard navigation, scrollbar drags, touch devices, and `prefers-reduced-motion`.
  */
@@ -10,6 +9,8 @@ export interface SmoothScrollOptions {
   damping?: number;
   /** Wheel delta multiplier. Default: 1.15 */
   wheelMultiplier?: number;
+  /** Gently magnet-center `[data-snap-section]` sections when wheel scrolling settles. Default: true */
+  stickyCenter?: boolean;
 }
 
 export function stepSmoothScroll(
@@ -23,6 +24,46 @@ export function stepSmoothScroll(
   const clampedDt = Math.min(Math.max(dtSeconds, 0.001), 0.05);
   const alpha = 1 - Math.exp(-damping * clampedDt);
   return current + diff * alpha;
+}
+
+/**
+ * Computes the centered scrollY target for the nearest `[data-snap-section]`
+ * within a gentle capture band (36% of viewport height) around viewport center.
+ * Returns null if no snap section is close enough (e.g. inside multi-chapter `#demo`).
+ */
+export function computeStickyCenterTarget(
+  sections: ReadonlyArray<{ top: number; height: number }>,
+  scrollY: number,
+  viewportHeight: number,
+  maxScrollY: number
+): number | null {
+  const viewportCenter = scrollY + viewportHeight / 2;
+  const captureRadius = viewportHeight * 0.36;
+
+  let bestTarget: number | null = null;
+  let bestDistance = Infinity;
+
+  for (const section of sections) {
+    // Only snap-center sections that fit comfortably around one viewport height
+    if (section.height > viewportHeight * 1.45) continue;
+
+    const sectionCenter = section.top + section.height / 2;
+    const distance = Math.abs(sectionCenter - viewportCenter);
+    if (distance <= captureRadius && distance < bestDistance) {
+      bestDistance = distance;
+      const desired =
+        section.height <= viewportHeight
+          ? sectionCenter - viewportHeight / 2
+          : section.top;
+      bestTarget = Math.min(maxScrollY, Math.max(0, Math.round(desired)));
+    }
+  }
+
+  if (bestTarget === null || Math.abs(bestTarget - scrollY) < 4) {
+    return null;
+  }
+
+  return bestTarget;
 }
 
 function hasScrollableAncestor(target: EventTarget | null, deltaY: number): boolean {
@@ -52,19 +93,29 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
     return () => {};
   }
 
-  const damping = options.damping ?? 10.5;
+  const baseDamping = options.damping ?? 10.5;
   const wheelMultiplier = options.wheelMultiplier ?? 1.15;
+  const stickyCenter = options.stickyCenter ?? true;
 
+  let activeDamping = baseDamping;
   let currentY = window.scrollY;
   let targetY = window.scrollY;
   let lastWrittenY = window.scrollY;
   let lastFrameTime: number | null = null;
   let rafId: number | null = null;
+  let snapTimer: ReturnType<typeof setTimeout> | null = null;
 
   const maxScroll = (): number =>
     Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 
   const clampTarget = (value: number): number => Math.min(maxScroll(), Math.max(0, value));
+
+  const clearSnapTimer = (): void => {
+    if (snapTimer !== null) {
+      clearTimeout(snapTimer);
+      snapTimer = null;
+    }
+  };
 
   const stop = (): void => {
     if (rafId !== null) {
@@ -78,7 +129,7 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
     const dtSeconds = lastFrameTime === null ? 1 / 60 : (now - lastFrameTime) / 1000;
     lastFrameTime = now;
 
-    currentY = stepSmoothScroll(currentY, targetY, dtSeconds, damping);
+    currentY = stepSmoothScroll(currentY, targetY, dtSeconds, activeDamping);
     lastWrittenY = currentY;
     window.scrollTo({ top: currentY, behavior: 'instant' });
 
@@ -87,14 +138,44 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
     } else {
       rafId = null;
       lastFrameTime = null;
+      activeDamping = baseDamping;
     }
   };
 
-  const start = (): void => {
+  const start = (dampingOverride = baseDamping): void => {
+    activeDamping = dampingOverride;
     if (rafId === null) {
       lastFrameTime = null;
       rafId = window.requestAnimationFrame(tick);
     }
+  };
+
+  const scheduleStickyCenter = (): void => {
+    if (!stickyCenter || reducedMotionQuery.matches) return;
+    clearSnapTimer();
+    snapTimer = setTimeout(() => {
+      snapTimer = null;
+      const snapNodes = Array.from(document.querySelectorAll<HTMLElement>('[data-snap-section]'));
+      if (snapNodes.length === 0) return;
+
+      const measured = snapNodes.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return { top: rect.top + window.scrollY, height: rect.height };
+      });
+
+      const centered = computeStickyCenterTarget(
+        measured,
+        targetY,
+        window.innerHeight,
+        maxScroll()
+      );
+      if (centered !== null) {
+        currentY = window.scrollY;
+        lastWrittenY = currentY;
+        targetY = centered;
+        start(7.2);
+      }
+    }, 260);
   };
 
   const onWheel = (event: WheelEvent): void => {
@@ -102,6 +183,8 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
     if (hasScrollableAncestor(event.target, event.deltaY)) return;
 
     event.preventDefault();
+    clearSnapTimer();
+
     if (rafId === null) {
       currentY = window.scrollY;
       targetY = window.scrollY;
@@ -116,10 +199,12 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
           : event.deltaY;
 
     targetY = clampTarget(targetY + deltaPx * wheelMultiplier);
-    start();
+    start(baseDamping);
+    scheduleStickyCenter();
   };
 
   const onExternalInterrupt = (): void => {
+    clearSnapTimer();
     if (rafId !== null) {
       stop();
       currentY = window.scrollY;
@@ -149,8 +234,6 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
       lastWrittenY = window.scrollY;
       return;
     }
-    // Only treat as an external scroll (e.g. scrollbar drag or programmatic jump)
-    // if the browser's actual scrollY diverged meaningfully from our last written frame.
     if (Math.abs(window.scrollY - lastWrittenY) > 6) {
       onExternalInterrupt();
     }
@@ -166,17 +249,23 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
     if (!dest) return;
 
     event.preventDefault();
+    clearSnapTimer();
     currentY = window.scrollY;
-    lastWrittenY = window.scrollY;
-    const scrollMarginTop = parseFloat(window.getComputedStyle(dest).scrollMarginTop) || 0;
-    const destTop = dest.getBoundingClientRect().top + window.scrollY - scrollMarginTop;
-    targetY = clampTarget(destTop);
+    lastWrittenY = currentY;
+    const rect = dest.getBoundingClientRect();
+    const sectionTop = rect.top + window.scrollY;
+    const desired =
+      dest.hasAttribute('data-snap-section') && rect.height <= window.innerHeight
+        ? sectionTop + rect.height / 2 - window.innerHeight / 2
+        : sectionTop - (parseFloat(window.getComputedStyle(dest).scrollMarginTop) || 0);
+    targetY = clampTarget(desired);
     window.history.pushState(null, '', hash);
-    start();
+    start(baseDamping);
   };
 
   const onReducedMotionChange = (): void => {
     if (reducedMotionQuery.matches) {
+      clearSnapTimer();
       stop();
     }
   };
@@ -189,6 +278,7 @@ export function initSmoothScroll(options: SmoothScrollOptions = {}): () => void 
   reducedMotionQuery.addEventListener('change', onReducedMotionChange);
 
   return () => {
+    clearSnapTimer();
     stop();
     window.removeEventListener('wheel', onWheel);
     window.removeEventListener('scroll', onNativeScroll);

@@ -122,6 +122,7 @@
 
 <section
   id="flow"
+  data-snap-section
   aria-labelledby="flow-heading"
   class="scroll-mt-20 min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 px-4 sm:px-6 border-t"
   style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
@@ -249,18 +250,36 @@
           </p>
         </div>
 
-        <!-- Connector 1 -> 2: Dual Rails Merging Into Core -->
-        <div class="hidden lg:flex items-center justify-center w-14 h-36" aria-hidden="true">
-          <svg class="w-full h-full overflow-visible" viewBox="0 0 56 144" fill="none">
-            <path d="M0,36 C28,36 28,72 56,72" class="circuit-base" />
-            <path d="M0,108 C28,108 28,72 56,72" class="circuit-base" />
-            <path d="M0,36 C28,36 28,72 56,72" pathLength="100" class="circuit-pulse" />
-            <path
-              d="M0,108 C28,108 28,72 56,72"
-              pathLength="100"
-              class="circuit-pulse"
-              style="animation-delay: 0.7s;"
+        <!-- Connector 1 -> 2: Orthogonal PCB Ledger Bus + Σ=0 Balance Lock + Stepping Cipher Chevrons -->
+        <div
+          class="hidden lg:flex flex-col items-center justify-center w-20 h-40 relative"
+          aria-hidden="true"
+        >
+          <svg class="w-full h-full overflow-visible" viewBox="0 0 80 160" fill="none">
+            <!-- Orthogonal chamfered dual ledger rails meeting at (30, 80) -->
+            <polyline points="0,38 18,38 30,50 30,80" class="bus-trace is-active" />
+            <polyline points="0,122 18,122 30,110 30,80" class="bus-trace is-active" />
+            <!-- Sealed single bus into Rust Enclave -->
+            <line x1="30" y1="80" x2="80" y2="80" class="bus-trace is-active" />
+
+            <!-- Pulsing Σ=0 Balance Lock Diamond at merge junction -->
+            <polygon
+              points="30,68 42,80 30,92 18,80"
+              class="lock-diamond"
             />
+            <text
+              x="30"
+              y="83.5"
+              text-anchor="middle"
+              class="lock-glyph"
+            >
+              Σ0
+            </text>
+
+            <!-- 3 Stepping Cipher Chevrons streaming into cashio_core -->
+            <path d="M50,74 L56,80 L50,86" class="bus-chevron bus-chevron-1" />
+            <path d="M60,74 L66,80 L60,86" class="bus-chevron bus-chevron-2" />
+            <path d="M70,74 L76,80 L70,86" class="bus-chevron bus-chevron-3" />
           </svg>
         </div>
 
@@ -322,41 +341,62 @@
           </div>
         </div>
 
-        <!-- Connector 2 -> 3: Core Fanning Out to 3 Local Sealed Storage Capsules -->
-        <div class="hidden lg:flex items-center justify-center w-14 h-44" aria-hidden="true">
-          <svg class="w-full h-full overflow-visible" viewBox="0 0 56 176" fill="none">
-            <path
-              d="M0,88 C28,88 28,28 56,28"
-              class="circuit-base"
-              class:is-hot={activeScenario.activeStorage === 'sqlite'}
+        <!-- Connector 2 -> 3: Chamfered HSM Storage Bus + Encrypted Block Packet Nodes -->
+        <div
+          class="hidden lg:flex flex-col items-center justify-center w-20 h-52 relative"
+          aria-hidden="true"
+        >
+          <svg class="w-full h-full overflow-visible" viewBox="0 0 80 208" fill="none">
+            <!-- Trunk from Rust Enclave -->
+            <line x1="0" y1="104" x2="36" y2="104" class="bus-trace is-active" />
+
+            <!-- Chamfered orthogonal branch 1 -> SQLite -->
+            <polyline
+              points="36,104 48,92 48,46 60,34 80,34"
+              class="bus-trace"
+              class:is-active={activeScenario.activeStorage === 'sqlite'}
             />
-            <path
-              d="M0,88 L56,88"
-              class="circuit-base"
-              class:is-hot={activeScenario.activeStorage === 'media'}
+            <!-- Straight branch 2 -> vault_media/*.bin -->
+            <line
+              x1="36"
+              y1="104"
+              x2="80"
+              y2="104"
+              class="bus-trace"
+              class:is-active={activeScenario.activeStorage === 'media'}
             />
-            <path
-              d="M0,88 C28,88 28,148 56,148"
-              class="circuit-base"
-              class:is-hot={activeScenario.activeStorage === 'backup'}
+            <!-- Chamfered orthogonal branch 3 -> .cashio.bak -->
+            <polyline
+              points="36,104 48,116 48,162 60,174 80,174"
+              class="bus-trace"
+              class:is-active={activeScenario.activeStorage === 'backup'}
             />
-            <path
-              d="M0,88 C28,88 28,28 56,28"
-              pathLength="100"
-              class="circuit-pulse"
-              style="animation-delay: 0.25s;"
+
+            <!-- Stepping encrypted hash-block diamonds on trunk + active branch -->
+            <rect x="10" y="100.5" width="7" height="7" rx="1.5" class="cipher-block block-1" />
+            <rect x="24" y="100.5" width="7" height="7" rx="1.5" class="cipher-block block-2" />
+
+            <!-- Terminal seal nodes at each storage target -->
+            <circle
+              cx="74"
+              cy="34"
+              r="3.5"
+              class="seal-node"
+              class:is-lit={activeScenario.activeStorage === 'sqlite'}
             />
-            <path
-              d="M0,88 L56,88"
-              pathLength="100"
-              class="circuit-pulse"
-              style="animation-delay: 0.95s;"
+            <circle
+              cx="74"
+              cy="104"
+              r="3.5"
+              class="seal-node"
+              class:is-lit={activeScenario.activeStorage === 'media'}
             />
-            <path
-              d="M0,88 C28,88 28,148 56,148"
-              pathLength="100"
-              class="circuit-pulse"
-              style="animation-delay: 1.55s;"
+            <circle
+              cx="74"
+              cy="174"
+              r="3.5"
+              class="seal-node"
+              class:is-lit={activeScenario.activeStorage === 'backup'}
             />
           </svg>
         </div>
@@ -462,23 +502,55 @@
     stroke-width: 1.9px;
   }
 
-  .circuit-base {
-    stroke: var(--border-hairline, rgba(178, 178, 178, 0.25));
-    stroke-width: 1.25px;
-    transition: stroke 240ms ease;
+  .bus-trace {
+    stroke: var(--border-hairline, rgba(178, 178, 178, 0.24));
+    stroke-width: 1.4px;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    transition: stroke 260ms ease, stroke-width 260ms ease;
   }
 
-  .circuit-base.is-hot {
-    stroke: var(--accent);
+  .bus-trace.is-active {
+    stroke: color-mix(in srgb, var(--accent) 72%, var(--border-hairline, rgba(178, 178, 178, 0.3)));
+    stroke-width: 1.7px;
   }
 
-  .circuit-pulse {
+  .lock-diamond {
+    fill: var(--bg-primary);
     stroke: var(--accent);
-    stroke-width: 2px;
+    stroke-width: 1.6px;
+  }
+
+  .lock-glyph {
+    fill: var(--accent);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  .bus-chevron {
+    stroke: var(--accent);
+    stroke-width: 1.8px;
     stroke-linecap: round;
-    stroke-dasharray: 14 100;
-    stroke-dashoffset: 114;
-    opacity: 0;
+    stroke-linejoin: round;
+    opacity: 0.22;
+  }
+
+  .cipher-block {
+    fill: var(--accent);
+    opacity: 0.24;
+  }
+
+  .seal-node {
+    fill: var(--bg-primary);
+    stroke: var(--border-hairline, rgba(178, 178, 178, 0.35));
+    stroke-width: 1.5px;
+    transition: fill 260ms ease, stroke 260ms ease;
+  }
+
+  .seal-node.is-lit {
+    fill: var(--accent);
+    stroke: var(--accent-light, var(--accent));
   }
 
   .leg-bar {
@@ -498,9 +570,28 @@
       animation: vault-orbit-cw 14s linear infinite;
     }
 
-    .circuit-pulse {
-      opacity: 0.92;
-      animation: circuit-travel 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    .bus-chevron-1 {
+      animation: step-beacon 1.8s ease-in-out 0s infinite;
+    }
+
+    .bus-chevron-2 {
+      animation: step-beacon 1.8s ease-in-out 0.28s infinite;
+    }
+
+    .bus-chevron-3 {
+      animation: step-beacon 1.8s ease-in-out 0.56s infinite;
+    }
+
+    .block-1 {
+      animation: step-beacon 1.8s ease-in-out 0.15s infinite;
+    }
+
+    .block-2 {
+      animation: step-beacon 1.8s ease-in-out 0.5s infinite;
+    }
+
+    .seal-node.is-lit {
+      animation: seal-pulse 1.8s ease-in-out 0.85s infinite;
     }
 
     .leg-bar-in {
@@ -530,12 +621,23 @@
     }
   }
 
-  @keyframes circuit-travel {
-    0% {
-      stroke-dashoffset: 114;
-    }
+  @keyframes step-beacon {
+    0%,
     100% {
-      stroke-dashoffset: 0;
+      opacity: 0.2;
+    }
+    45% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes seal-pulse {
+    0%,
+    100% {
+      opacity: 0.65;
+    }
+    50% {
+      opacity: 1;
     }
   }
 

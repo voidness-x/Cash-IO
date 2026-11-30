@@ -6,8 +6,7 @@ export interface RevealCardsOptions {
 
 /**
  * Observes a container's `[data-reveal-card]` elements and reveals them
- * sequentially (one by one) with Enjaz-inspired blur-dissolve CSS transitions
- * as the container enters view.
+ * slowly, one by one, once the grid is visibly on screen.
  * Immediately reveals everything when `prefers-reduced-motion: reduce` is active
  * or when IntersectionObserver is unavailable.
  */
@@ -18,7 +17,7 @@ export function observeRevealCards(
   const cards = Array.from(container.querySelectorAll<HTMLElement>('[data-reveal-card]'));
   if (cards.length === 0) return () => {};
 
-  const staggerMs = options.staggerMs ?? 135;
+  const staggerMs = options.staggerMs ?? 220;
   const reducedMotion =
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
@@ -36,20 +35,28 @@ export function observeRevealCards(
   }
 
   const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+  let started = false;
 
   const triggerSequentialReveal = (): void => {
-    cards.forEach((card, index) => {
-      if (card.classList.contains('is-revealed')) return;
-      const timer = setTimeout(() => {
-        pendingTimers.delete(timer);
-        card.classList.add('is-revealed');
-      }, index * staggerMs);
-      pendingTimers.add(timer);
+    if (started) return;
+    started = true;
+
+    // Wait one rAF so browser paints initial opacity:0 state before transitioning
+    window.requestAnimationFrame(() => {
+      cards.forEach((card, index) => {
+        if (card.classList.contains('is-revealed')) return;
+        const timer = setTimeout(() => {
+          pendingTimers.delete(timer);
+          card.classList.add('is-revealed');
+        }, index * staggerMs);
+        pendingTimers.add(timer);
+      });
     });
   };
 
+  // Check if container is already meaningfully visible in the viewport on mount
   const rect = container.getBoundingClientRect();
-  if (rect.top < window.innerHeight * 0.94) {
+  if (rect.top < window.innerHeight * 0.82 && rect.bottom > window.innerHeight * 0.15) {
     triggerSequentialReveal();
     return () => {
       for (const timer of pendingTimers) clearTimeout(timer);
@@ -68,8 +75,8 @@ export function observeRevealCards(
       }
     },
     {
-      threshold: options.threshold ?? 0.06,
-      rootMargin: options.rootMargin ?? '0px 0px -4% 0px',
+      threshold: options.threshold ?? 0.16,
+      rootMargin: options.rootMargin ?? '0px 0px -10% 0px',
     }
   );
 

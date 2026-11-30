@@ -67,7 +67,7 @@
   $effect(() => {
     if (!gridEl) return;
     const container = gridEl;
-    const cleanupReveal = observeRevealCards(container, { staggerMs: 120 });
+    const cleanupReveal = observeRevealCards(container, { staggerMs: 220 });
 
     const cards = Array.from(container.querySelectorAll<HTMLElement>('[data-spot-shell]'));
 
@@ -97,6 +97,7 @@
 
 <section
   id="stack"
+  data-snap-section
   aria-labelledby="stack-heading"
   class="scroll-mt-20 min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 px-4 sm:px-6 border-t"
   style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
@@ -269,7 +270,8 @@
 </section>
 
 <style>
-  /* Individual separated card shell whose 1px border catches the live cursor spotlight */
+  /* Individual separated card shell whose 1px border catches the live cursor spotlight.
+     Note: transition is inherited from [data-reveal-card] in app.css (includes --spot-a + 1050ms fade-in). */
   .spot-card-shell {
     --spot-a: 0;
     background-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
@@ -278,7 +280,6 @@
       color-mix(in srgb, var(--brand-hex) calc(var(--spot-a) * 90%), transparent),
       transparent 72%
     );
-    transition: --spot-a 0.35s ease;
   }
 
   .spot-card-shell.is-lit {

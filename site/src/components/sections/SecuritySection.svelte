@@ -74,12 +74,13 @@
 
   $effect(() => {
     if (!gridEl) return;
-    return observeRevealCards(gridEl, { staggerMs: 165 });
+    return observeRevealCards(gridEl, { staggerMs: 260 });
   });
 </script>
 
 <section
   id="security"
+  data-snap-section
   aria-labelledby="security-heading"
   class="scroll-mt-20 min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 px-4 sm:px-6 border-t"
   style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
