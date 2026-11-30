@@ -89,8 +89,10 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
     const rustCard = page.getByTestId('tech-logo-card-rust');
     const rustLogo = rustCard.locator('svg.tech-brand-svg');
     await expect(rustCard.locator('..')).toHaveClass(/is-revealed/);
-    const filterBeforeHover = await rustLogo.evaluate((el) => getComputedStyle(el).filter);
-    expect(filterBeforeHover).toContain('grayscale(1)');
+    await page.mouse.move(4, 4);
+    await expect
+      .poll(() => rustLogo.evaluate((el) => getComputedStyle(el).filter))
+      .toContain('grayscale(1)');
     await rustCard.hover();
     await expect(spotlightGrid).toHaveAttribute('data-lit', '');
     await expect

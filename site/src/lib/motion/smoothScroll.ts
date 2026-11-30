@@ -37,6 +37,11 @@ export function computeStickyCenterTarget(
   viewportHeight: number,
   maxScrollY: number
 ): number | null {
+  // Never drag the user back up when they have scrolled to the bottom/footer area
+  if (scrollY >= maxScrollY - 160) {
+    return null;
+  }
+
   const viewportCenter = scrollY + viewportHeight / 2;
   const captureRadius = viewportHeight * 0.36;
 

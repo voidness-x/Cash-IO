@@ -28,4 +28,8 @@ test('computeStickyCenterTarget gently centers nearby full-viewport sections and
 
   // Already centered -> returns null
   assert.equal(computeStickyCenterTarget(sections, 3300, 900, 5000), null);
+
+  // Near bottom / footer area -> returns null (never pulls user away from footer)
+  const footerSections = [{ top: 3800, height: 900 }];
+  assert.equal(computeStickyCenterTarget(footerSections, 4020, 900, 4080), null);
 });
