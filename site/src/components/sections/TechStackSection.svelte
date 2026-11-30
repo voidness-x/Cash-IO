@@ -17,7 +17,7 @@
       role: 'Cross-Platform UI',
       summary: '60fps Impeller rendering, frosted obsidian surfaces, and custom vault painters.',
       brandHex: '#42A5F5',
-      brandGlow: 'rgba(66, 165, 245, 0.22)',
+      brandGlow: 'rgba(66, 165, 245, 0.24)',
     },
     {
       id: 'dart',
@@ -25,7 +25,7 @@
       role: 'Application Logic',
       summary: 'Sound null-safe domain services, isolate crypto bridges, and strict command routing.',
       brandHex: '#00B4AB',
-      brandGlow: 'rgba(0, 180, 171, 0.22)',
+      brandGlow: 'rgba(0, 180, 171, 0.24)',
     },
     {
       id: 'rust',
@@ -33,7 +33,7 @@
       role: 'cashio_core Engine',
       summary: 'Memory-safe Argon2id KDF, AES-256-GCM encryption, and CRDT Lamport sync.',
       brandHex: '#F74C00',
-      brandGlow: 'rgba(247, 76, 0, 0.24)',
+      brandGlow: 'rgba(247, 76, 0, 0.26)',
     },
     {
       id: 'sqlite',
@@ -41,7 +41,7 @@
       role: 'Atomic Local Ledger',
       summary: 'Encrypted on-device double-entry tables with integer minor-unit precision.',
       brandHex: '#0F80CC',
-      brandGlow: 'rgba(15, 128, 204, 0.24)',
+      brandGlow: 'rgba(15, 128, 204, 0.26)',
     },
     {
       id: 'shorebird',
@@ -49,7 +49,7 @@
       role: 'Self-Healing OTA',
       summary: 'Store-independent code push wrapped with invariant-gated automatic rollbacks.',
       brandHex: '#38BDF8',
-      brandGlow: 'rgba(56, 189, 248, 0.22)',
+      brandGlow: 'rgba(56, 189, 248, 0.24)',
     },
     {
       id: 'github-actions',
@@ -57,72 +57,104 @@
       role: 'Verifiable CI & Releases',
       summary: 'Automated security audits, test matrix gates, and signed SHA-256 APK builds.',
       brandHex: '#2088FF',
-      brandGlow: 'rgba(32, 136, 255, 0.24)',
+      brandGlow: 'rgba(32, 136, 255, 0.26)',
     },
   ];
 
   let gridEl = $state<HTMLElement | null>(null);
+  let isLit = $state(false);
+  let spotX = $state(-600);
+  let spotY = $state(-600);
 
   $effect(() => {
     if (!gridEl) return;
-    return observeRevealCards(gridEl, { staggerMs: 95 });
+    const container = gridEl;
+    const cleanupReveal = observeRevealCards(container, { staggerMs: 120 });
+
+    const onGridMove = (event: PointerEvent): void => {
+      const rect = container.getBoundingClientRect();
+      spotX = Math.round(event.clientX - rect.left);
+      spotY = Math.round(event.clientY - rect.top);
+      isLit = true;
+
+      const card =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>('[data-stack-card]')
+          : null;
+      if (card) {
+        const cardRect = card.getBoundingClientRect();
+        card.style.setProperty('--tile-x', `${Math.round(event.clientX - cardRect.left)}px`);
+        card.style.setProperty('--tile-y', `${Math.round(event.clientY - cardRect.top)}px`);
+      }
+    };
+
+    const onGridLeave = (): void => {
+      isLit = false;
+    };
+
+    container.addEventListener('pointermove', onGridMove);
+    container.addEventListener('pointerleave', onGridLeave);
+
+    return () => {
+      cleanupReveal();
+      container.removeEventListener('pointermove', onGridMove);
+      container.removeEventListener('pointerleave', onGridLeave);
+    };
   });
 </script>
 
 <section
   id="stack"
   aria-labelledby="stack-heading"
-  class="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 border-t"
+  class="scroll-mt-20 min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 px-4 sm:px-6 border-t"
   style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
 >
-  <div class="max-w-6xl mx-auto">
+  <div class="max-w-6xl mx-auto w-full">
     <!-- Section Header -->
     <div class="max-w-2xl mx-auto text-center">
-      <p
-        class="text-xs font-bold uppercase tracking-[0.14em]"
-        style="color: var(--accent);"
-      >
+      <p class="text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--accent);">
         Engineering Stack
       </p>
 
       <h2
         id="stack-heading"
-        class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.12] text-balance"
+        class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold tracking-tight leading-[1.12] text-balance"
         style="color: var(--text-primary);"
       >
         Built with battle-tested native tools.
       </h2>
 
-      <p
-        class="mt-3 text-base leading-relaxed"
-        style="color: var(--text-secondary);"
-      >
-        Hover over each technology to inspect the official stack powering Cash-IO from UI pixels to
-        encrypted disk bytes.
+      <p class="mt-3.5 text-base leading-relaxed" style="color: var(--text-secondary);">
+        Move your cursor across the stack to illuminate each official technology powering Cash-IO.
       </p>
     </div>
 
-    <!-- 6 Boxed Official Logo Cards (Monochrome -> Brand Color on Hover) -->
+    <!-- Enjaz-Style 1px Hairline-Gap Cursor Spotlight Grid -->
     <div
       bind:this={gridEl}
-      class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+      data-testid="tech-spotlight-grid"
+      data-lit={isLit ? '' : undefined}
+      class="hairline-spot mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px p-px rounded-[22px] overflow-hidden"
+      style="--spot-x: {spotX}px; --spot-y: {spotY}px;"
     >
       {#each STACK_ITEMS as item (item.id)}
         <article
           data-stack-card
           data-reveal-card
           data-testid="tech-logo-card-{item.id}"
-          class="tech-logo-card group rounded-[22px] p-6 border flex flex-col items-start text-left"
+          class="tech-logo-card group relative p-7 sm:p-8 flex flex-col items-start text-left overflow-hidden"
           style="
             --brand-hex: {item.brandHex};
             --brand-glow: {item.brandGlow};
           "
         >
-          <div class="w-full flex items-center justify-between gap-3">
-            <!-- Official Technology Logo Box (Monochrome -> Official Brand Color on hover/focus) -->
+          <!-- Soft per-tile radial light spot that tracks cursor inside the card -->
+          <div aria-hidden="true" class="tile-spotlight pointer-events-none absolute inset-0"></div>
+
+          <div class="relative z-10 w-full flex items-center justify-between gap-3">
+            <!-- Official Technology Logo Box (Monochrome -> Brand Color under Spotlight) -->
             <div class="tech-logo-box w-14 h-14 rounded-[16px] border flex items-center justify-center shrink-0">
               {#if item.id === 'flutter'}
-                <!-- Official Flutter Geometric Wings -->
                 <svg
                   class="tech-brand-svg w-8 h-8"
                   viewBox="0 0 24 24"
@@ -135,7 +167,6 @@
                   <path d="M7.857 17.53L11.557 13.83L15.257 17.53L11.557 21.23L7.857 17.53Z" fill="#29B6F6" />
                 </svg>
               {:else if item.id === 'dart'}
-                <!-- Official Dart Folded Arrow -->
                 <svg
                   class="tech-brand-svg w-8 h-8"
                   viewBox="0 0 24 24"
@@ -148,7 +179,6 @@
                   <path d="M4.5 6.8L6.8 4.5H13.2L17.6 8.9V19.9L4.5 6.8Z" fill="#00B4AB" fill-opacity="0.72" />
                 </svg>
               {:else if item.id === 'rust'}
-                <!-- Official Rust Gear + Bold R Emblem -->
                 <svg
                   class="tech-brand-svg w-8 h-8"
                   viewBox="0 0 24 24"
@@ -168,7 +198,6 @@
                   />
                 </svg>
               {:else if item.id === 'sqlite'}
-                <!-- Official SQLite Feather + Database Shield -->
                 <svg
                   class="tech-brand-svg w-8 h-8"
                   viewBox="0 0 24 24"
@@ -189,7 +218,6 @@
                   />
                 </svg>
               {:else if item.id === 'shorebird'}
-                <!-- Official Shorebird Soaring Wing Mark -->
                 <svg
                   class="tech-brand-svg w-8 h-8"
                   viewBox="0 0 24 24"
@@ -200,17 +228,10 @@
                     d="M2.5 15.5C5.6 9.8 11.3 6.2 21.2 5.2C18.4 10.6 14.5 14.9 9.2 17.4L2.5 15.5Z"
                     fill="#38BDF8"
                   />
-                  <path
-                    d="M9.2 17.4L13.5 21L16.1 15.2L9.2 17.4Z"
-                    fill="#0284C7"
-                  />
-                  <path
-                    d="M13.8 11.4L21.5 13.5L15.4 15.1L13.8 11.4Z"
-                    fill="#00B4D8"
-                  />
+                  <path d="M9.2 17.4L13.5 21L16.1 15.2L9.2 17.4Z" fill="#0284C7" />
+                  <path d="M13.8 11.4L21.5 13.5L15.4 15.1L13.8 11.4Z" fill="#00B4D8" />
                 </svg>
               {:else}
-                <!-- Official GitHub Actions Play Workflow Mark -->
                 <svg
                   class="tech-brand-svg w-8 h-8"
                   viewBox="0 0 24 24"
@@ -226,7 +247,7 @@
             </div>
 
             <span
-              class="text-[11px] font-bold uppercase tracking-[0.1em]"
+              class="text-[11px] font-bold uppercase tracking-[0.11em]"
               style="color: var(--text-muted);"
             >
               {item.role}
@@ -234,12 +255,13 @@
           </div>
 
           <h3
-            class="tech-card-title mt-5 font-display text-lg font-extrabold tracking-tight transition-colors duration-200"
+            class="relative z-10 mt-6 font-display text-lg font-extrabold tracking-tight"
+            style="color: var(--text-primary);"
           >
             {item.name}
           </h3>
 
-          <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-secondary);">
+          <p class="relative z-10 mt-1.5 text-sm leading-relaxed" style="color: var(--text-secondary);">
             {item.summary}
           </p>
         </article>
@@ -250,55 +272,55 @@
 
 <style>
   .tech-logo-card {
-    background-color: var(--bg-surface);
-    border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
+    background-color: var(--bg-primary);
+  }
+
+  .tile-spotlight {
+    opacity: 0;
+    background: radial-gradient(
+      240px circle at var(--tile-x, 50%) var(--tile-y, 30%),
+      var(--brand-glow),
+      transparent 72%
+    );
+    transition: opacity 320ms ease;
+  }
+
+  .tech-logo-card:hover .tile-spotlight {
+    opacity: 1;
   }
 
   .tech-logo-box {
-    background-color: var(--bg-elevated);
+    background-color: var(--bg-surface);
     border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
     transition:
-      border-color 260ms ease,
-      box-shadow 260ms ease,
-      background-color 260ms ease;
+      border-color 280ms ease,
+      box-shadow 280ms ease,
+      background-color 280ms ease;
   }
 
   .tech-brand-svg {
-    filter: grayscale(100%) saturate(0%) contrast(1.05);
+    filter: grayscale(100%) saturate(0%) brightness(1.15) contrast(0.95);
     opacity: 0.72;
     transition:
-      filter 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 280ms ease,
-      transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      filter 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 300ms ease,
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .tech-card-title {
-    color: var(--text-primary);
-  }
-
-  .tech-logo-card:hover,
-  .tech-logo-card:focus-within {
+  .tech-logo-card:hover .tech-logo-box {
     border-color: var(--brand-hex);
-    box-shadow: 0 12px 32px -12px var(--brand-glow);
+    background-color: color-mix(in srgb, var(--brand-hex) 14%, var(--bg-surface));
+    box-shadow: 0 0 24px var(--brand-glow);
   }
 
-  .tech-logo-card:hover .tech-logo-box,
-  .tech-logo-card:focus-within .tech-logo-box {
-    border-color: var(--brand-hex);
-    background-color: color-mix(in srgb, var(--brand-hex) 12%, var(--bg-elevated));
-    box-shadow: 0 0 20px var(--brand-glow);
-  }
-
-  .tech-logo-card:hover .tech-brand-svg,
-  .tech-logo-card:focus-within .tech-brand-svg {
-    filter: grayscale(0%) saturate(110%) contrast(1);
+  .tech-logo-card:hover .tech-brand-svg {
+    filter: grayscale(0%) saturate(110%) brightness(1) contrast(1);
     opacity: 1;
     transform: scale(1.08);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tech-logo-card:hover .tech-brand-svg,
-    .tech-logo-card:focus-within .tech-brand-svg {
+    .tech-logo-card:hover .tech-brand-svg {
       transform: none;
     }
   }

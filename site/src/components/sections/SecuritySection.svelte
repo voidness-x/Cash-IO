@@ -74,17 +74,17 @@
 
   $effect(() => {
     if (!gridEl) return;
-    return observeRevealCards(gridEl, { staggerMs: 135 });
+    return observeRevealCards(gridEl, { staggerMs: 165 });
   });
 </script>
 
 <section
   id="security"
   aria-labelledby="security-heading"
-  class="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 border-t"
+  class="scroll-mt-20 min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 px-4 sm:px-6 border-t"
   style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
 >
-  <div class="max-w-6xl mx-auto">
+  <div class="max-w-6xl mx-auto w-full">
     <!-- Section Header -->
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
       <div class="max-w-2xl">

@@ -2,11 +2,13 @@
   import Footer from './components/layout/Footer.svelte';
   import Navbar from './components/layout/Navbar.svelte';
   import DownloadSection from './components/sections/DownloadSection.svelte';
+  import EcosystemFlowSection from './components/sections/EcosystemFlowSection.svelte';
   import HeroSection from './components/sections/HeroSection.svelte';
   import PhoneShowcaseSection from './components/sections/PhoneShowcaseSection.svelte';
   import SecuritySection from './components/sections/SecuritySection.svelte';
   import TechStackSection from './components/sections/TechStackSection.svelte';
   import { createDemoController } from './lib/demo/demoScript';
+  import { initSmoothScroll } from './lib/motion/smoothScroll';
   import { fetchLatestRelease, type ReleaseInfo } from './lib/releases/githubReleases';
   import { applyThemeToDocument, themeStore } from './lib/theme/themeStore.svelte';
 
@@ -19,6 +21,10 @@
     void themeStore.preset;
     void themeStore.mode;
     applyThemeToDocument(document.documentElement, themeStore);
+  });
+
+  $effect(() => {
+    return initSmoothScroll({ ease: 0.075, wheelMultiplier: 0.92 });
   });
 
   $effect(() => {
@@ -46,6 +52,7 @@
   <main class="flex-1">
     <HeroSection {release} />
     <PhoneShowcaseSection controller={demoController} theme={themeStore} />
+    <EcosystemFlowSection />
     <TechStackSection />
     <SecuritySection />
     <DownloadSection {release} loading={releaseLoading} />

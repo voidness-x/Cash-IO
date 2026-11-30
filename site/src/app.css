@@ -2,6 +2,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *, [data-mode="dark"], [data-mode="dark"] *));
 
+/* Animatable custom property for Enjaz-style cursor spotlight borders */
+@property --spot-a {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 :root {
   /* Cash-IO Lavender Obsidian (default dark theme tokens) */
   --bg-primary: #0B0F17;
@@ -74,22 +81,60 @@
   }
 }
 
-/* Sequential one-by-one card fade-in (100% visible immediately under prefers-reduced-motion: reduce) */
+/* Enjaz-inspired above-the-fold & sequential blur-dissolve reveals */
 @media (prefers-reduced-motion: no-preference) {
+  .reveal-in {
+    animation: cashio-reveal-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--reveal-delay, 0ms) + var(--reveal-i, 0) * var(--reveal-stagger, 90ms));
+  }
+
   [data-reveal-card] {
     opacity: 0;
-    transform: translateY(18px);
+    filter: blur(10px);
+    transform: translate3d(0, 12px, 0);
     transition:
-      opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 760ms cubic-bezier(0.16, 1, 0.3, 1),
+      filter 760ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 760ms cubic-bezier(0.16, 1, 0.3, 1),
       border-color 240ms ease,
       box-shadow 240ms ease,
       background-color 200ms ease;
-    will-change: opacity, transform;
+    will-change: opacity, filter, transform;
   }
 
   [data-reveal-card].is-revealed {
     opacity: 1;
-    transform: translateY(0);
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
   }
+}
+
+@keyframes cashio-reveal-in {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Enjaz-style 1px hairline-gap cursor spotlight grid */
+.hairline-spot {
+  --spot-a: 0;
+  --spot-ink: color-mix(in srgb, var(--accent) 55%, var(--text-primary));
+  background-color: var(--border-hairline, rgba(178, 178, 178, 0.16));
+  background-image: radial-gradient(
+    280px circle at var(--spot-x, -600px) var(--spot-y, -600px),
+    color-mix(in srgb, var(--spot-ink) calc(var(--spot-a) * 100%), transparent),
+    transparent 70%
+  );
+  transition: --spot-a 0.38s ease;
+}
+
+.hairline-spot[data-lit] {
+  --spot-a: 1;
 }

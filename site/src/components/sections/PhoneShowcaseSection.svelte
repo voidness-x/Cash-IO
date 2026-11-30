@@ -78,12 +78,13 @@
           for (const card of cards) {
             gsap.fromTo(
               card,
-              { opacity: 0, y: 20 },
+              { opacity: 0, filter: 'blur(8px)', y: 14 },
               {
                 opacity: 1,
+                filter: 'blur(0px)',
                 y: 0,
-                duration: 0.52,
-                ease: 'power2.out',
+                duration: 0.72,
+                ease: 'expo.out',
                 scrollTrigger: {
                   trigger: card,
                   start: 'top 90%',
@@ -124,7 +125,8 @@
 <section
   id="demo"
   aria-labelledby="demo-heading"
-  class="scroll-mt-24 py-12 sm:py-18 lg:py-22 px-4 sm:px-6"
+  class="scroll-mt-20 min-h-[100svh] py-20 sm:py-24 px-4 sm:px-6 border-t"
+  style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
 >
   <div class="max-w-6xl mx-auto">
     <!-- Section Header -->

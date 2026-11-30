@@ -81,7 +81,7 @@ test.describe('Review Focus #4: prefers-reduced-motion: reduce', () => {
     await page.goto('/');
 
     // Assert every major section renders at computed opacity === '1' WITHOUT scrolling to trigger reveals
-    const selectors = ['#top', '#demo', '#stack', '#security', '#download', 'footer'] as const;
+    const selectors = ['#top', '#demo', '#flow', '#stack', '#security', '#download', 'footer'] as const;
     for (const selector of selectors) {
       const locator = page.locator(selector);
       await expect(locator).toHaveCount(1);
@@ -221,7 +221,7 @@ test.describe('Security, Accessibility, Core Web Vitals & Bundle Budget', () => 
     await expect(page.getByTestId('download-version')).toContainText('v3.3.0');
 
     // Scroll through every major section
-    for (const selector of ['#top', '#demo', '#stack', '#security', '#download', 'footer']) {
+    for (const selector of ['#top', '#demo', '#flow', '#stack', '#security', '#download', 'footer']) {
       await page.locator(selector).scrollIntoViewIfNeeded();
       await expect(page.locator(selector)).toBeVisible();
     }

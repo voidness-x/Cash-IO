@@ -65,7 +65,16 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
     await mockLatestRelease(page);
     await page.goto('/');
 
-    // 1. Tech Stack section (#stack) shows all 6 official logo boxes (monochrome -> color on hover)
+    // 0. Converging Local Data Flow (#flow) renders inputs, SVG fan, and core/SQLite/pocket nodes
+    const flowSection = page.locator('#flow');
+    await flowSection.scrollIntoViewIfNeeded();
+    await expect(flowSection).toBeVisible();
+    await expect(page.getByTestId('cashio-flow-diagram')).toBeVisible();
+    await expect(flowSection).toContainText('cashio_core');
+    await expect(flowSection).toContainText('SQLite Vault');
+    await expect(flowSection).toContainText('Your Pocket');
+
+    // 1. Tech Stack section (#stack) shows all 6 official logo boxes with cursor spotlight (monochrome -> color)
     const stackSection = page.locator('#stack');
     await stackSection.scrollIntoViewIfNeeded();
     await expect(stackSection).toBeVisible();
@@ -73,12 +82,14 @@ test.describe('Cash-IO Full Landing Page (Showcase, Stack, Security, Download & 
       await expect(stackSection).toContainText(tool);
     }
 
+    const spotlightGrid = page.getByTestId('tech-spotlight-grid');
     const rustCard = page.getByTestId('tech-logo-card-rust');
     const rustLogo = rustCard.locator('svg.tech-brand-svg');
     await expect(rustCard).toHaveClass(/is-revealed/);
     const filterBeforeHover = await rustLogo.evaluate((el) => getComputedStyle(el).filter);
     expect(filterBeforeHover).toContain('grayscale(1)');
     await rustCard.hover();
+    await expect(spotlightGrid).toHaveAttribute('data-lit', '');
     await expect
       .poll(() => rustLogo.evaluate((el) => getComputedStyle(el).filter))
       .not.toContain('grayscale(1)');

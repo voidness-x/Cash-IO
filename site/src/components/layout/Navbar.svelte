@@ -12,10 +12,13 @@
 
   let { theme, release: _release }: Props = $props();
 
-  let isScrolled = $state(false);
+  let morph = $state(0);
+
+  const isCompressed = $derived(morph >= 0.35);
 
   const navLinks = [
     { label: 'Demo', href: '#demo' },
+    { label: 'Flow', href: '#flow' },
     { label: 'Stack', href: '#stack' },
     { label: 'Security', href: '#security' },
     { label: 'Download', href: '#download' },
@@ -24,51 +27,55 @@
   $effect(() => {
     if (typeof window === 'undefined') return;
 
-    const handleScroll = (): void => {
-      isScrolled = window.scrollY > 32;
+    const MORPH_RANGE_PX = 360;
+    let rafId: number | null = null;
+
+    const updateMorph = (): void => {
+      rafId = null;
+      const progress = Math.min(1, Math.max(0, window.scrollY / MORPH_RANGE_PX));
+      morph = Math.round(progress * 1000) / 1000;
     };
 
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
+    const onScroll = (): void => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateMorph);
+      }
+    };
+
+    updateMorph();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
   });
 </script>
 
 <header
   data-testid="floating-navbar"
-  data-compressed={isScrolled ? 'true' : 'false'}
-  class="sticky top-0 z-40 w-full pointer-events-none px-4 sm:px-6 transition-[padding] duration-300 ease-out {isScrolled
-    ? 'pt-2.5 pb-1'
-    : 'pt-4 pb-2'}"
+  data-compressed={isCompressed ? 'true' : 'false'}
+  class="fixed inset-x-0 top-0 z-40 pointer-events-none"
+  style="--morph: {morph};"
 >
   <div
     data-testid="floating-navbar-pill"
-    class="pointer-events-auto mx-auto border backdrop-blur-xl transition-[max-width,padding,box-shadow,border-color] duration-300 ease-out rounded-[24px] md:rounded-full {isScrolled
-      ? 'max-w-3xl px-4 py-1.5 shadow-2xl'
-      : 'max-w-5xl px-5 py-2.5 shadow-lg'}"
-    style="
-      background-color: var(--bg-glass, rgba(22, 29, 43, 0.86));
-      border-color: {isScrolled
-        ? 'var(--border-highlight, var(--accent))'
-        : 'var(--border-hairline, rgba(178, 178, 178, 0.18))'};
-    "
+    class="header-frame pointer-events-auto relative mx-auto"
   >
-    <!-- Primary Bar: symmetric 3-column grid on desktop so nav links stay dead-center -->
+    <!-- Glass surface fades in only as the full-width bar collapses into the centered pill -->
+    <div aria-hidden="true" class="header-surface"></div>
+
+    <!-- Primary Bar: symmetric 3-column desktop grid keeps nav dead-center at all morph states -->
     <div
-      class="flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-3 transition-[min-height] duration-300 {isScrolled
-        ? 'min-h-[44px]'
-        : 'min-h-[50px]'}"
+      class="header-row relative z-10 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-2 sm:gap-3"
     >
       <!-- Left: Brand Lockup -->
       <div class="flex items-center justify-start">
         <a
           href="#top"
           aria-label="Cash-IO home"
-          class="inline-flex items-center gap-2.5 shrink-0 rounded-full py-1 px-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          class="inline-flex items-center gap-2 shrink-0 rounded-full py-1 px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
-          <VaultOMark size={isScrolled ? 22 : 25} />
+          <VaultOMark size={isCompressed ? 21 : 24} />
           <CashIOLogo size="sm" showSubtitle={false} />
         </a>
       </div>
@@ -76,34 +83,34 @@
       <!-- Center: Mathematically Centered Desktop Navigation -->
       <nav
         aria-label="Primary navigation"
-        class="hidden md:flex items-center justify-center gap-1"
+        class="hidden md:flex items-center justify-center gap-0.5"
       >
         {#each navLinks as link (link.href)}
           <a
             href={link.href}
-            class="nav-pill-link px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            class="nav-pill-link px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
             {link.label}
           </a>
         {/each}
       </nav>
 
-      <!-- Right: Theme Switcher (clean single control, zero redundant download clutter) -->
+      <!-- Right: Single Clean Theme Switcher -->
       <div class="flex items-center justify-end shrink-0">
-        <ThemeSwitcher {theme} compact={isScrolled} />
+        <ThemeSwitcher {theme} compact={isCompressed} />
       </div>
     </div>
 
-    <!-- Compact Mobile Horizontal Anchor Bar (Zero Overflow) -->
+    <!-- Compact Mobile Anchor Row (Zero Overflow) -->
     <nav
       aria-label="Mobile section navigation"
-      class="flex md:hidden items-center justify-between gap-1 mt-1.5 pt-1.5 border-t"
+      class="relative z-10 flex md:hidden items-center justify-between gap-0.5 pt-1.5 pb-1.5 mt-0.5 border-t"
       style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));"
     >
       {#each navLinks as link (link.href)}
         <a
           href={link.href}
-          class="nav-pill-link flex-1 text-center py-1 px-2 rounded-full text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          class="nav-pill-link flex-1 text-center py-1 px-1 rounded-full text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           {link.label}
         </a>
@@ -113,6 +120,64 @@
 </header>
 
 <style>
+  /* Continuous Enjaz-style scroll-scrubbed morph:
+     --morph = 0  -> full-width transparent open header (no pill)
+     --morph = 1  -> compact centered frosted glass pill */
+  .header-frame {
+    --pill-w: calc(100% - 1.5rem);
+    --pad-rest: 1rem;
+    --pad-pill: 0.85rem;
+
+    top: calc(var(--morph) * 10px);
+    width: calc(100% + (var(--pill-w) - 100%) * var(--morph));
+    padding-inline: calc(var(--pad-rest) + (var(--pad-pill) - var(--pad-rest)) * var(--morph));
+  }
+
+  .header-row {
+    min-height: calc(3.75rem - var(--morph) * 0.5rem);
+  }
+
+  @media (min-width: 768px) {
+    .header-frame {
+      --pill-w: 660px;
+      --pad-rest: max(1.5rem, 50% - 576px);
+      --pad-pill: 1.15rem;
+      top: calc(var(--morph) * 14px);
+    }
+
+    .header-row {
+      height: calc(4.25rem - var(--morph) * 1rem);
+      min-height: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .header-frame {
+      --pill-w: 636px;
+    }
+  }
+
+  .header-surface {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid var(--border-hairline, rgba(178, 178, 178, 0.2));
+    border-radius: calc(min(1, var(--morph) * 2) * 24px);
+    opacity: clamp(0, (var(--morph) - 0.35) * 1.6, 1);
+    background: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 18px 42px -18px rgba(0, 0, 0, 0.72);
+  }
+
+  @media (min-width: 768px) {
+    .header-surface {
+      border-radius: calc(min(1, var(--morph) * 2) * 999px);
+    }
+  }
+
   .nav-pill-link {
     color: var(--text-secondary);
   }

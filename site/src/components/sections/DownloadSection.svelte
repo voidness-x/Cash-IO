@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { observeRevealCards } from '../../lib/motion/revealCards';
   import {
     FALLBACK_RELEASE_URL,
     formatBytes,
     type ApkVariant,
     type ReleaseInfo,
   } from '../../lib/releases/githubReleases';
-  import { observeRevealCards } from '../../lib/motion/revealCards';
 
   interface Props {
     release: ReleaseInfo | null;
@@ -13,13 +13,8 @@
   }
 
   let { release, loading = false }: Props = $props();
+
   let sectionContainerEl = $state<HTMLElement | null>(null);
-
-  $effect(() => {
-    if (!sectionContainerEl) return;
-    return observeRevealCards(sectionContainerEl, { staggerMs: 120 });
-  });
-
   let selectedVariant = $state<ApkVariant>('universal');
   let copiedSha = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -68,9 +63,7 @@
   });
 
   const formattedSize = $derived(
-    activeArtifact && activeArtifact.sizeBytes > 0
-      ? formatBytes(activeArtifact.sizeBytes)
-      : null
+    activeArtifact && activeArtifact.sizeBytes > 0 ? formatBytes(activeArtifact.sizeBytes) : null
   );
 
   const primaryDownloadHref = $derived(
@@ -85,7 +78,11 @@
   });
 
   $effect(() => {
-    // Reset copy feedback whenever variant or release changes
+    if (!sectionContainerEl) return;
+    return observeRevealCards(sectionContainerEl, { staggerMs: 140 });
+  });
+
+  $effect(() => {
     void effectiveVariant;
     const artifact = activeArtifact;
     void (artifact ? artifact.sha256 : null);
@@ -119,115 +116,78 @@
       copiedSha = false;
     }
   }
-
-  const SIDELOAD_STEPS = [
-    {
-      step: '01',
-      title: 'Download APK',
-      body: 'Choose Universal APK for full device compatibility or ARM64 Slim APK for modern 64-bit Android phones.',
-    },
-    {
-      step: '02',
-      title: 'Verify SHA-256',
-      body: 'Check the APK hash with sha256sum against SHA256SUMS.txt to confirm your binary matches GitHub Actions output.',
-    },
-    {
-      step: '03',
-      title: 'Allow Install Unknown Apps & Open Cash-IO',
-      body: 'Tap the verified APK, allow Install Unknown Apps for your browser or file manager, and create your encrypted local vault.',
-    },
-  ] as const;
 </script>
 
 <section
   id="download"
   aria-labelledby="download-heading"
-  class="scroll-mt-24 py-14 sm:py-20 px-4 sm:px-6 border-t"
+  class="scroll-mt-20 min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 px-4 sm:px-6 border-t"
   style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
 >
-  <div bind:this={sectionContainerEl} class="max-w-5xl mx-auto">
-    <!-- Section Header -->
-    <div class="text-center max-w-2xl mx-auto">
-      <p
-        class="text-xs font-bold uppercase tracking-[0.14em]"
-        style="color: var(--accent);"
-      >
-        Direct Signed Android Releases
+  <div bind:this={sectionContainerEl} class="max-w-3xl mx-auto w-full text-center">
+    <!-- Minimal Section Header -->
+    <div data-reveal-card>
+      <p class="text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--accent);">
+        Android Release
       </p>
 
       <h2
         id="download-heading"
-        class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight leading-[1.12] text-balance"
+        class="mt-3 font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight leading-[1.1] text-balance"
         style="color: var(--text-primary);"
       >
-        Download Cash-IO for Android.
+        Download Cash-IO.
       </h2>
 
-      <p
-        class="mt-3 text-base leading-relaxed"
-        style="color: var(--text-secondary);"
-      >
-        Fetched directly from signed GitHub Releases with transparent SHA-256 checksums — zero
-        app-store middlemen required.
+      <p class="mt-3.5 text-base leading-relaxed max-w-xl mx-auto" style="color: var(--text-secondary);">
+        Signed directly by GitHub Actions with verifiable SHA-256 checksums — no app store
+        intermediaries.
       </p>
     </div>
 
-    <!-- Primary Download Hub Card -->
+    <!-- Single Clean Download Surface -->
     <div
       data-reveal-card
-      class="mt-9 rounded-[26px] p-6 sm:p-8 lg:p-10 border shadow-2xl"
+      class="mt-10 rounded-[26px] p-6 sm:p-9 border text-center"
       style="
         background-color: var(--bg-surface);
-        border-color: var(--border-highlight, var(--accent));
+        border-color: var(--border-hairline, rgba(178, 178, 178, 0.18));
       "
     >
-      <!-- Top Metadata Strip -->
-      <div
-        class="flex flex-wrap items-center justify-between gap-3 pb-6 border-b"
-        style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));"
-      >
-        <div class="flex flex-wrap items-center gap-2.5">
-          <span
-            data-testid="download-version"
-            class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full font-mono text-xs sm:text-sm font-bold border"
-            style="
-              background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-              border-color: var(--border-highlight, var(--accent));
-              color: var(--accent);
-            "
-          >
-            {versionLabel}
-          </span>
-
-          {#if formattedReleaseDate}
-            <span class="text-xs sm:text-sm font-medium" style="color: var(--text-secondary);">
-              Released {formattedReleaseDate}
-            </span>
-          {/if}
-        </div>
-
+      <!-- Quiet Version + Date Line -->
+      <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs">
         <span
-          class="text-xs font-mono font-semibold"
-          style="color: var(--text-muted);"
+          data-testid="download-version"
+          class="px-3 py-1 rounded-full font-mono font-bold border"
+          style="
+            background-color: var(--accent-soft, rgba(157, 141, 241, 0.14));
+            border-color: var(--border-highlight, var(--accent));
+            color: var(--accent);
+          "
         >
-          Android 8.0+ · Offline SQLCipher
+          {versionLabel}
         </span>
+
+        {#if formattedReleaseDate}
+          <span style="color: var(--text-muted);">·</span>
+          <span style="color: var(--text-secondary);">{formattedReleaseDate}</span>
+        {/if}
+
+        <span style="color: var(--text-muted);">·</span>
+        <span style="color: var(--text-muted);">Android 8.0+</span>
       </div>
 
       {#if hasLiveArtifacts && activeArtifact}
-        <!-- Dual-APK Architecture Variant Selector -->
-        <div class="mt-6">
-          <p
-            class="text-xs font-bold uppercase tracking-[0.11em] mb-3"
-            style="color: var(--text-muted);"
-          >
-            Choose Android Build Variant
-          </p>
-
+        <!-- Sleek Compact Segmented Variant Toggle -->
+        <div class="mt-7 flex justify-center">
           <div
             role="group"
             aria-label="APK architecture variant"
-            class="grid grid-cols-1 sm:grid-cols-2 gap-3"
+            class="inline-flex items-center p-1 rounded-full border gap-1"
+            style="
+              background-color: var(--bg-primary);
+              border-color: var(--border-hairline, rgba(178, 178, 178, 0.18));
+            "
           >
             <button
               type="button"
@@ -235,32 +195,17 @@
               aria-pressed={effectiveVariant === 'universal'}
               disabled={!universalArtifact}
               onclick={() => (selectedVariant = 'universal')}
-              class="min-h-[64px] rounded-[16px] p-4 border text-left transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              class="min-h-[38px] px-4 py-1.5 rounded-full font-display text-xs sm:text-sm font-bold cursor-pointer transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               style="
-                background-color: {effectiveVariant === 'universal' ? 'var(--bg-elevated)' : 'var(--bg-primary)'};
-                border-color: {effectiveVariant === 'universal' ? 'var(--accent)' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
+                background-color: {effectiveVariant === 'universal'
+                  ? 'var(--accent)'
+                  : 'transparent'};
+                color: {effectiveVariant === 'universal'
+                  ? 'var(--on-accent, #0B0F17)'
+                  : 'var(--text-secondary)'};
               "
             >
-              <span class="flex items-center justify-between gap-2">
-                <span
-                  class="font-display text-sm sm:text-base font-extrabold"
-                  style="color: var(--text-primary);"
-                >
-                  Universal APK
-                </span>
-                <span
-                  class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                  style="
-                    background-color: {effectiveVariant === 'universal' ? 'var(--accent)' : 'var(--bg-surface)'};
-                    color: {effectiveVariant === 'universal' ? 'var(--on-accent, #0B0F17)' : 'var(--text-secondary)'};
-                  "
-                >
-                  Recommended
-                </span>
-              </span>
-              <span class="block mt-1 text-xs" style="color: var(--text-secondary);">
-                Works on all Android ARM64, ARMv7 &amp; x86_64 devices
-              </span>
+              Universal APK
             </button>
 
             <button
@@ -269,73 +214,26 @@
               aria-pressed={effectiveVariant === 'arm64'}
               disabled={!arm64Artifact}
               onclick={() => (selectedVariant = 'arm64')}
-              class="min-h-[64px] rounded-[16px] p-4 border text-left transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              class="min-h-[38px] px-4 py-1.5 rounded-full font-display text-xs sm:text-sm font-bold cursor-pointer transition-colors duration-150 disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               style="
-                background-color: {effectiveVariant === 'arm64' ? 'var(--bg-elevated)' : 'var(--bg-primary)'};
-                border-color: {effectiveVariant === 'arm64' ? 'var(--accent)' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
+                background-color: {effectiveVariant === 'arm64' ? 'var(--accent)' : 'transparent'};
+                color: {effectiveVariant === 'arm64'
+                  ? 'var(--on-accent, #0B0F17)'
+                  : 'var(--text-secondary)'};
               "
             >
-              <span class="flex items-center justify-between gap-2">
-                <span
-                  class="font-display text-sm sm:text-base font-extrabold"
-                  style="color: var(--text-primary);"
-                >
-                  ARM64 Slim APK
-                </span>
-                <span
-                  class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                  style="
-                    background-color: {effectiveVariant === 'arm64' ? 'var(--accent)' : 'var(--bg-surface)'};
-                    color: {effectiveVariant === 'arm64' ? 'var(--on-accent, #0B0F17)' : 'var(--text-secondary)'};
-                  "
-                >
-                  64-bit • Smaller
-                </span>
-              </span>
-              <span class="block mt-1 text-xs" style="color: var(--text-secondary);">
-                Optimized footprint for modern 64-bit Android phones
-              </span>
+              ARM64 Slim
             </button>
           </div>
         </div>
 
-        <!-- Live Artifact Metadata + Primary Download Action -->
-        <div
-          class="mt-6 rounded-[18px] p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-5"
-          style="
-            background-color: var(--bg-primary);
-            border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-          "
-        >
-          <div class="min-w-0">
-            <p
-              class="font-mono text-xs sm:text-sm font-bold break-all"
-              style="color: var(--text-primary);"
-            >
-              {activeArtifact.filename}
-            </p>
-            <div class="mt-1.5 flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-              {#if formattedSize}
-                <span
-                  data-testid="download-size"
-                  class="font-mono font-semibold"
-                  style="color: var(--accent);"
-                >
-                  {formattedSize}
-                </span>
-                <span style="color: var(--text-muted);">·</span>
-              {/if}
-              <span style="color: var(--text-secondary);">
-                {activeArtifact.label} ({activeArtifact.badge})
-              </span>
-            </div>
-          </div>
-
+        <!-- Single Prominent Primary Download Action -->
+        <div class="mt-7 flex flex-col items-center">
           <a
             href={primaryDownloadHref}
             rel="noopener noreferrer"
             data-testid="download-apk-btn"
-            class="inline-flex items-center justify-center gap-2 shrink-0 min-h-[48px] px-6 py-3 rounded-full font-display text-sm sm:text-base font-bold border shadow-lg transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            class="inline-flex items-center justify-center gap-2.5 min-h-[52px] px-8 py-3 rounded-full font-display text-sm sm:text-base font-bold border shadow-xl transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             style="
               background-color: var(--accent);
               color: var(--on-accent, #0B0F17);
@@ -353,25 +251,31 @@
             </svg>
             Download {activeArtifact.label}
           </a>
+
+          <p class="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs font-mono">
+            <span style="color: var(--text-secondary);">{activeArtifact.filename}</span>
+            {#if formattedSize}
+              <span style="color: var(--text-muted);">·</span>
+              <span data-testid="download-size" style="color: var(--accent); font-weight: 700;">
+                {formattedSize}
+              </span>
+            {/if}
+          </p>
         </div>
 
-        <!-- SHA-256 Verification Block -->
+        <!-- Clean Inline SHA-256 Strip -->
         {#if activeArtifact.sha256 || release?.checksumsUrl}
           <div
-            class="mt-5 rounded-[18px] p-5 border"
-            style="
-              background-color: var(--bg-primary);
-              border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-            "
+            class="mt-7 pt-6 border-t text-left"
+            style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));"
           >
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <span
-                class="text-xs font-bold uppercase tracking-[0.11em]"
+                class="text-[11px] font-bold uppercase tracking-[0.12em]"
                 style="color: var(--text-muted);"
               >
-                SHA-256 Artifact Verification
+                SHA-256 Checksum
               </span>
-
               {#if release?.checksumsUrl}
                 <a
                   href={release.checksumsUrl}
@@ -388,16 +292,16 @@
 
             {#if activeArtifact.sha256}
               <div
-                class="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[12px] p-3 border"
+                class="flex items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 border"
                 style="
-                  background-color: var(--bg-surface);
-                  border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
+                  background-color: var(--bg-primary);
+                  border-color: var(--border-hairline, rgba(178, 178, 178, 0.16));
                 "
               >
                 <code
                   data-testid="download-sha256"
-                  class="font-mono text-xs break-all select-all"
-                  style="color: var(--text-primary);"
+                  class="font-mono text-[11px] sm:text-xs truncate select-all"
+                  style="color: var(--text-secondary);"
                 >
                   {activeArtifact.sha256}
                 </code>
@@ -407,66 +311,36 @@
                   data-testid="copy-sha256-btn"
                   onclick={handleCopySha256}
                   aria-label="Copy SHA-256 checksum"
-                  class="inline-flex items-center justify-center gap-1.5 shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-full border text-xs font-bold font-display cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  class="shrink-0 min-h-[32px] px-3 py-1 rounded-full border text-xs font-bold font-display cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   style="
-                    background-color: {copiedSha ? 'var(--accent)' : 'var(--bg-elevated)'};
+                    background-color: {copiedSha ? 'var(--accent)' : 'var(--bg-surface)'};
                     color: {copiedSha ? 'var(--on-accent, #0B0F17)' : 'var(--text-primary)'};
-                    border-color: {copiedSha ? 'var(--accent-light)' : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
+                    border-color: {copiedSha
+                      ? 'var(--accent-light)'
+                      : 'var(--border-hairline, rgba(178, 178, 178, 0.17))'};
                   "
                 >
                   {copiedSha ? 'Copied' : 'Copy'}
                 </button>
               </div>
-
-              {#if sha256Command}
-                <div class="mt-3">
-                  <p class="text-[11px] font-semibold mb-1.5" style="color: var(--text-muted);">
-                    Verify locally with sha256sum:
-                  </p>
-                  <pre
-                    class="rounded-[12px] p-3 border overflow-x-auto text-[11px] font-mono m-0"
-                    style="
-                      background-color: var(--bg-surface);
-                      border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));
-                      color: var(--text-secondary);
-                    "
-                  ><code>{sha256Command}</code></pre>
-                </div>
-              {/if}
             {/if}
           </div>
         {/if}
       {:else}
-        <!-- Graceful Fallback State (GitHub API rate limit / offline / loading) -->
-        <div
-          class="mt-6 rounded-[18px] p-6 border flex flex-col sm:flex-row sm:items-center justify-between gap-5"
-          style="
-            background-color: var(--bg-primary);
-            border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-          "
-        >
-          <div class="max-w-xl">
-            <h3
-              class="font-display text-lg font-extrabold tracking-tight"
-              style="color: var(--text-primary);"
-            >
-              {loading && !release
-                ? 'Fetching signed release metadata…'
-                : 'Download directly from GitHub Releases'}
-            </h3>
-            <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-secondary);">
-              {loading && !release
-                ? 'Or open the official GitHub Releases page directly to download the latest Universal or ARM64 Android APK and SHA256SUMS.txt.'
-                : 'Live GitHub release metadata is temporarily unavailable. Download the latest Universal or ARM64 Android APK and SHA256SUMS.txt directly from our official GitHub Releases page.'}
-            </p>
-          </div>
+        <!-- Clean Graceful Fallback -->
+        <div class="mt-7 flex flex-col items-center">
+          <p class="text-sm max-w-md" style="color: var(--text-secondary);">
+            {loading && !release
+              ? 'Loading latest release metadata…'
+              : 'Open the official GitHub Releases page to download the latest Universal or ARM64 APK and SHA256SUMS.txt.'}
+          </p>
 
           <a
             href={FALLBACK_RELEASE_URL}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="download-apk-btn"
-            class="inline-flex items-center justify-center gap-2 shrink-0 min-h-[48px] px-6 py-3 rounded-full font-display text-sm sm:text-base font-bold border shadow-lg transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            class="mt-5 inline-flex items-center justify-center gap-2 min-h-[50px] px-7 py-3 rounded-full font-display text-sm sm:text-base font-bold border shadow-lg transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             style="
               background-color: var(--accent);
               color: var(--on-accent, #0B0F17);
@@ -487,64 +361,57 @@
         </div>
       {/if}
 
-      <!-- Secondary Platform Link -->
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-        <span style="color: var(--text-muted);">
-          Signed by CI · Reproducible SHA-256 digests
-        </span>
+      <!-- Progressive Disclosure: Optional Terminal Verification & Sideload Guide -->
+      <div
+        class="mt-6 pt-5 border-t flex flex-col sm:flex-row items-center justify-between gap-3 text-xs"
+        style="border-color: var(--border-hairline, rgba(178, 178, 178, 0.12));"
+      >
+        <details class="w-full sm:w-auto text-left">
+          <summary
+            class="cursor-pointer font-semibold select-none list-none inline-flex items-center gap-1.5"
+            style="color: var(--text-secondary);"
+          >
+            <span>Install &amp; verify instructions</span>
+            <span aria-hidden="true" style="color: var(--accent);">▾</span>
+          </summary>
+
+          <div
+            class="mt-4 rounded-[16px] p-4 border space-y-3 text-xs"
+            style="
+              background-color: var(--bg-primary);
+              border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));
+              color: var(--text-secondary);
+            "
+          >
+            <ol class="space-y-1.5 pl-4 m-0 list-decimal">
+              <li>Download Universal APK (all devices) or ARM64 Slim (modern 64-bit phones).</li>
+              <li>Verify the checksum against <code class="font-mono">SHA256SUMS.txt</code>.</li>
+              <li>Tap the APK, allow Install Unknown Apps, and initialize your local vault.</li>
+            </ol>
+
+            {#if sha256Command}
+              <pre
+                class="rounded-[10px] p-2.5 border overflow-x-auto text-[11px] font-mono m-0"
+                style="
+                  background-color: var(--bg-surface);
+                  border-color: var(--border-hairline, rgba(178, 178, 178, 0.14));
+                  color: var(--text-secondary);
+                "
+              ><code>{sha256Command}</code></pre>
+            {/if}
+          </div>
+        </details>
+
         <a
           href={secondaryReleasesHref}
           target="_blank"
           rel="noopener noreferrer"
-          class="font-semibold underline underline-offset-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          class="font-semibold underline underline-offset-4 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           style="color: var(--text-secondary);"
         >
-          All releases &amp; platforms (iOS IPA / Web)
+          All releases &amp; platforms
         </a>
       </div>
-    </div>
-
-    <!-- 3-Step Android Sideload Guide -->
-    <div class="mt-8">
-      <h3
-        class="font-display text-sm font-bold uppercase tracking-[0.12em] text-center"
-        style="color: var(--text-muted);"
-      >
-        3-Step Android Sideload Guide
-      </h3>
-
-      <ol class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 list-none p-0 m-0">
-        {#each SIDELOAD_STEPS as item (item.step)}
-          <li
-            data-reveal-card
-            class="rounded-[18px] p-5 border"
-            style="
-              background-color: var(--bg-surface);
-              border-color: var(--border-hairline, rgba(178, 178, 178, 0.17));
-            "
-          >
-            <span
-              class="inline-flex items-center justify-center w-8 h-8 rounded-full font-mono text-xs font-bold border"
-              style="
-                background-color: var(--accent-soft, rgba(157, 141, 241, 0.16));
-                border-color: var(--border-highlight, var(--accent));
-                color: var(--accent);
-              "
-            >
-              {item.step}
-            </span>
-            <h4
-              class="mt-3 font-display text-base font-extrabold tracking-tight"
-              style="color: var(--text-primary);"
-            >
-              {item.title}
-            </h4>
-            <p class="mt-1.5 text-sm leading-relaxed" style="color: var(--text-secondary);">
-              {item.body}
-            </p>
-          </li>
-        {/each}
-      </ol>
     </div>
   </div>
 </section>
