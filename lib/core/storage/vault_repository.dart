@@ -62,16 +62,16 @@ class VaultRepository extends ChangeNotifier {
     );
   }
 
-  static const String _secondaryCurrencyPrefKey = 'cashio_secondary_currency_v1';
+  static const String _secondaryCurrencyPrefName = 'cashio_secondary_currency_v1';
 
   void setSecondaryCurrency(String curr) {
     _secondaryCurrency = curr;
-    HardwareVaultService.instance.savePreference(_secondaryCurrencyPrefKey, curr);
+    HardwareVaultService.instance.savePreference(_secondaryCurrencyPrefName, curr);
     notifyListeners();
   }
 
   Future<void> loadSecondaryCurrency() async {
-    final saved = await HardwareVaultService.instance.readPreference(_secondaryCurrencyPrefKey);
+    final saved = await HardwareVaultService.instance.readPreference(_secondaryCurrencyPrefName);
     if (saved != null && saved.isNotEmpty) {
       _secondaryCurrency = saved;
       notifyListeners();

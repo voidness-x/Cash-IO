@@ -12,3 +12,13 @@ regexTarget = "match"
 regexes = [
   '''correct_vault_key_256'''
 ]
+
+[[allowlists]]
+description = "Non-secret local UI preference identifier for secondary display currency"
+paths = [
+  '''^lib/core/storage/vault_repository\.dart$'''
+]
+regexTarget = "match"
+regexes = [
+  '''cashio_secondary_currency_v1'''
+]

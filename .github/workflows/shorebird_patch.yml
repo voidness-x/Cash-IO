@@ -64,19 +64,24 @@ jobs:
           CASHIO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CASHIO_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          # Verify at least one Shorebird Android release exists before patching
-          if ! shorebird releases list --json 2>/dev/null | grep -q '"android"'; then
-            echo "No Shorebird Android base release found yet. Tag a new release (e.g. v3.2.1) after adding SHOREBIRD_TOKEN to publish the Shorebird-enabled base APK first."
-            exit 0
-          fi
           PUB_VER=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           APP_VER="${PUB_VER%%+*}"
           APP_BUILD="${PUB_VER##*+}"
+
+          # Verify a matching Shorebird Android base release exists for pubspec.yaml's exact version
+          # (When bumping pubspec.yaml for a new full release tag like v4.0.0, release_ota.yml must publish
+          #  the base APK first before subsequent main commits can push silent Dart patches to it.)
+          if ! shorebird releases list 2>/dev/null | grep -F "$PUB_VER" | grep -qi "android"; then
+            echo "Base Shorebird Android release ${PUB_VER} is not published yet — skipping silent patch cleanly."
+            exit 0
+          fi
+
           shorebird patch android \
-            --release-version=latest \
+            --release-version="${PUB_VER}" \
             --track stable \
             --allow-native-diffs \
             --allow-asset-diffs \
+            --allow-build-flag-diffs \
             --dart-define="CASHIO_APP_VERSION=${APP_VER}" \
             --dart-define="CASHIO_BUILD_NUMBER=${APP_BUILD}" \
             -- --no-tree-shake-icons
