@@ -125,7 +125,7 @@ class _ReceiptVaultGalleryState extends State<ReceiptVaultGallery> {
                           const SizedBox(height: 8),
                           Text(
                             receiptTxs.isEmpty
-                                ? 'Tap "Record Entry" on the dashboard and attach a photo to store receipts with AES-256 hardware encryption.'
+                                ? 'Attach a receipt photo when recording an expense or custom entry to store it with AES-256 hardware encryption.'
                                 : 'Try clearing your search term to see all captured receipts.',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 13),
@@ -219,7 +219,7 @@ class _ReceiptVaultGalleryState extends State<ReceiptVaultGallery> {
             spacing: 12,
             runSpacing: 12,
             children: tx.receiptPaths.map((filename) {
-              return _buildReceiptThumbnail(context, filename, profileId, tokens);
+              return _buildReceiptThumbnail(context, tx.id, filename, profileId, tokens);
             }).toList(),
           ),
         ],
@@ -229,6 +229,7 @@ class _ReceiptVaultGalleryState extends State<ReceiptVaultGallery> {
 
   Widget _buildReceiptThumbnail(
     BuildContext context,
+    String txId,
     String filename,
     String profileId,
     CashIOThemeExtension tokens,
@@ -248,7 +249,10 @@ class _ReceiptVaultGalleryState extends State<ReceiptVaultGallery> {
               builder: (ctx) => ReceiptViewerDialog(
                 filename: filename,
                 profileId: profileId,
-                onDelete: () => setState(() {}),
+                onDelete: () async {
+                  await VaultRepository.instance.removeReceiptFromTransaction(txId, filename);
+                  if (mounted) setState(() {});
+                },
               ),
             );
           },

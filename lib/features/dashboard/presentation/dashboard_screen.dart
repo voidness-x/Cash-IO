@@ -8,7 +8,7 @@ import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../transactions/presentation/record_transaction_sheet.dart';
-import '../../receipts/presentation/receipt_viewer_dialog.dart';
+import '../../transactions/presentation/transaction_detail_sheet.dart';
 import '../../../core/widgets/cashio_logo.dart';
 import '../../../core/widgets/animated_money_bar.dart';
 import 'cash_action_sheets.dart';
@@ -1040,7 +1040,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     height: 4,
                     segments: [
                       MoneyBarSegment(
-                        weight: (currentCashCents.clamp(0, 1 << 60) /
+                        weight: ((currentCashCents > 0 ? currentCashCents : 0) /
                                 (currentCashCents.abs() + totalLiabilitiesCents.abs()))
                             .clamp(0.06, 0.96),
                         color: tokens.statusIncome,
@@ -1261,70 +1261,80 @@ class _DashboardScreenState extends State<DashboardScreen>
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
                 border: Border.all(color: tokens.borderHairline),
               ),
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                onTap: tx.receiptPaths.isNotEmpty
-                    ? () {
-                        showDialog(
-                          context: context,
-                          builder: (ctx) => ReceiptViewerDialog(
-                            filename: tx.receiptPaths.first,
-                            profileId: profileId,
-                          ),
-                        );
-                      }
-                    : null,
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: meta.tint.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: meta.tint.withValues(alpha: 0.28)),
-                  ),
-                  child: Icon(
-                    tx.receiptPaths.isNotEmpty ? Icons.receipt_long_rounded : meta.icon,
-                    color: meta.tint,
-                    size: 19,
-                  ),
-                ),
-                title: Text(
-                  tx.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.mukta(
-                    color: tokens.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                ),
-                subtitle: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        '${meta.categoryLabel} • $dateLabel',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: tokens.bgPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(tokens.radiusLg)),
                       ),
+                      builder: (ctx) => TransactionDetailSheet(
+                        transaction: tx,
+                        baseCurrency: currency,
+                        profileId: profileId,
+                      ),
+                    );
+                  },
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: meta.tint.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: meta.tint.withValues(alpha: 0.28)),
                     ),
-                    if (tx.receiptPaths.isNotEmpty) ...[
-                      const SizedBox(width: 6),
-                      Icon(Icons.attach_file_rounded, size: 13, color: tokens.accent),
+                    child: Icon(
+                      tx.receiptPaths.isNotEmpty ? Icons.receipt_long_rounded : meta.icon,
+                      color: meta.tint,
+                      size: 19,
+                    ),
+                  ),
+                  title: Text(
+                    tx.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.mukta(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  subtitle: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${meta.categoryLabel} • $dateLabel',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
+                        ),
+                      ),
+                      if (tx.receiptPaths.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Icon(Icons.attach_file_rounded, size: 13, color: tokens.accent),
+                      ],
                     ],
-                  ],
-                ),
-                trailing: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 138),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      formattedAmount,
-                      style: GoogleFonts.jetBrainsMono(
-                        color: meta.amountColor,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
+                  ),
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 138),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        formattedAmount,
+                        style: GoogleFonts.jetBrainsMono(
+                          color: meta.amountColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ),

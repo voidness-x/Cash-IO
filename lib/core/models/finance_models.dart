@@ -82,6 +82,23 @@ class TransactionModel {
   int get totalCents => postings.isNotEmpty
       ? postings.fold<int>(0, (sum, p) => sum + p.amountCents.abs()) ~/ 2
       : 0;
+
+  TransactionModel copyWith({
+    DateTime? timestamp,
+    String? description,
+    List<PostingModel>? postings,
+    List<String>? receiptPaths,
+    String? note,
+  }) {
+    return TransactionModel(
+      id: id,
+      timestamp: timestamp ?? this.timestamp,
+      description: description ?? this.description,
+      postings: postings ?? this.postings,
+      receiptPaths: receiptPaths ?? this.receiptPaths,
+      note: note ?? this.note,
+    );
+  }
 }
 
 class EnvelopeModel {
@@ -240,6 +257,8 @@ class SavingsGoalModel {
   final bool isLocked;
   final IconData icon;
   final String? accountId;
+  final String? note;
+  final bool isPurchased;
 
   const SavingsGoalModel({
     required this.id,
@@ -250,6 +269,8 @@ class SavingsGoalModel {
     this.isLocked = false,
     this.icon = Icons.savings_outlined,
     this.accountId,
+    this.note,
+    this.isPurchased = false,
   });
 
   double get progressPercentage => targetAmountCents > 0
@@ -274,6 +295,8 @@ class SavingsGoalModel {
     bool? isLocked,
     IconData? icon,
     String? accountId,
+    String? note,
+    bool? isPurchased,
   }) {
     return SavingsGoalModel(
       id: id,
@@ -284,6 +307,8 @@ class SavingsGoalModel {
       isLocked: isLocked ?? this.isLocked,
       icon: icon ?? this.icon,
       accountId: accountId ?? this.accountId,
+      note: note ?? this.note,
+      isPurchased: isPurchased ?? this.isPurchased,
     );
   }
 }

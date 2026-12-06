@@ -62,9 +62,20 @@ class VaultRepository extends ChangeNotifier {
     );
   }
 
+  static const String _secondaryCurrencyPrefKey = 'cashio_secondary_currency_v1';
+
   void setSecondaryCurrency(String curr) {
     _secondaryCurrency = curr;
+    HardwareVaultService.instance.savePreference(_secondaryCurrencyPrefKey, curr);
     notifyListeners();
+  }
+
+  Future<void> loadSecondaryCurrency() async {
+    final saved = await HardwareVaultService.instance.readPreference(_secondaryCurrencyPrefKey);
+    if (saved != null && saved.isNotEmpty) {
+      _secondaryCurrency = saved;
+      notifyListeners();
+    }
   }
 
   // Net Worth: Total Assets - Total Liabilities
@@ -190,7 +201,16 @@ class VaultRepository extends ChangeNotifier {
       icon: icon,
     );
     _recurringTransactions.add(item);
+    _snapshotCurrentVault();
     notifyListeners();
+
+    try {
+      await DatabaseHelper.instance
+          .upsertRecurringTransaction(_profileId, item)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (upsertRecurringTransaction): $e');
+    }
   }
 
   Future<bool> postDueRecurringTransaction(String id) async {
@@ -198,38 +218,79 @@ class VaultRepository extends ChangeNotifier {
     if (index == -1) return false;
 
     final item = _recurringTransactions[index];
-    final postings = item.isExpense
-        ? [
-            PostingModel(accountId: item.destinationAccountId, amountCents: item.amountCents),
-            PostingModel(accountId: item.sourceAccountId, amountCents: -item.amountCents),
-          ]
-        : [
-            PostingModel(accountId: item.sourceAccountId, amountCents: item.amountCents),
-            PostingModel(accountId: item.destinationAccountId, amountCents: -item.amountCents),
-          ];
+    final srcAcc = _findAccount(item.sourceAccountId);
+    final dstAcc = _findAccount(item.destinationAccountId);
+
+    late final List<PostingModel> postings;
+    if (item.isExpense) {
+      postings = [
+        PostingModel(accountId: item.destinationAccountId, amountCents: item.amountCents),
+        PostingModel(accountId: item.sourceAccountId, amountCents: -item.amountCents),
+      ];
+    } else if (srcAcc?.type == AccountType.income && dstAcc?.type == AccountType.asset) {
+      // Income source (-amount) -> Asset wallet (+amount)
+      postings = [
+        PostingModel(accountId: item.destinationAccountId, amountCents: item.amountCents),
+        PostingModel(accountId: item.sourceAccountId, amountCents: -item.amountCents),
+      ];
+    } else {
+      // Backwards-compatible fallback when caller placed asset in sourceAccountId
+      postings = [
+        PostingModel(accountId: item.sourceAccountId, amountCents: item.amountCents),
+        PostingModel(accountId: item.destinationAccountId, amountCents: -item.amountCents),
+      ];
+    }
 
     final success = await recordTransaction(
       description: 'Scheduled: ${item.title}',
       postings: postings,
-      note: 'Recurring schedule (${item.interval.name})',
+      note: 'Recurring ${item.isExpense ? "bill" : "income"} (${item.interval.name})',
     );
 
     if (success) {
-      _recurringTransactions[index] = item.copyWith(
-        nextDueDate: item.calculateNextDate(),
-      );
+      final updated = item.copyWith(nextDueDate: item.calculateNextDate());
+      _recurringTransactions[index] = updated;
+      _snapshotCurrentVault();
       notifyListeners();
+      try {
+        await DatabaseHelper.instance
+            .upsertRecurringTransaction(_profileId, updated)
+            .timeout(const Duration(seconds: 2));
+      } catch (e) {
+        debugPrint('Persistence notice (updateRecurringNextDue): $e');
+      }
     }
     return success;
   }
 
   void removeRecurringTransaction(String id) {
     _recurringTransactions.removeWhere((r) => r.id == id);
+    _snapshotCurrentVault();
     notifyListeners();
+    DatabaseHelper.instance
+        .deleteRecurringTransaction(_profileId, id)
+        .timeout(const Duration(seconds: 2))
+        .catchError((_) {});
+  }
+
+  /// Automatically posts all active schedules marked `autoPost: true` whose `nextDueDate`
+  /// is currently due. Returns the number of transactions posted.
+  Future<int> autoPostDueRecurringTransactions() async {
+    int postedCount = 0;
+    final dueIds = _recurringTransactions
+        .where((r) => r.isActive && r.autoPost && r.isDue)
+        .map((r) => r.id)
+        .toList();
+
+    for (final id in dueIds) {
+      final ok = await postDueRecurringTransaction(id);
+      if (ok) postedCount++;
+    }
+    return postedCount;
   }
 
   // ---------------------------------------------------------------------------
-  // Savings Goals & Locked Vaults Operations
+  // Savings Goals & Wish-List Operations
   // ---------------------------------------------------------------------------
   Future<void> addSavingsGoal({
     required String name,
@@ -238,6 +299,7 @@ class VaultRepository extends ChangeNotifier {
     bool isLocked = false,
     IconData icon = Icons.savings_outlined,
     int initialDepositCents = 0,
+    String? note,
   }) async {
     final goal = SavingsGoalModel(
       id: _generateUniqueId('goal'),
@@ -247,9 +309,91 @@ class VaultRepository extends ChangeNotifier {
       targetDate: targetDate,
       isLocked: isLocked,
       icon: icon,
+      note: note,
     );
     _savingsGoals.add(goal);
+    _snapshotCurrentVault();
     notifyListeners();
+
+    try {
+      await DatabaseHelper.instance
+          .upsertSavingsGoal(_profileId, goal)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (upsertSavingsGoal): $e');
+    }
+  }
+
+  Future<bool> updateSavingsGoal(SavingsGoalModel updatedGoal) async {
+    final index = _savingsGoals.indexWhere((g) => g.id == updatedGoal.id);
+    if (index == -1) return false;
+    _savingsGoals[index] = updatedGoal;
+    _snapshotCurrentVault();
+    notifyListeners();
+    try {
+      await DatabaseHelper.instance
+          .upsertSavingsGoal(_profileId, updatedGoal)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (updateSavingsGoal): $e');
+    }
+    return true;
+  }
+
+  Future<bool> markGoalPurchased(
+    String goalId, {
+    bool recordExpense = false,
+    String? walletId,
+  }) async {
+    final index = _savingsGoals.indexWhere((g) => g.id == goalId);
+    if (index == -1) return false;
+    final goal = _savingsGoals[index];
+    final updated = goal.copyWith(isPurchased: true, isLocked: false);
+    _savingsGoals[index] = updated;
+    _snapshotCurrentVault();
+    notifyListeners();
+
+    if (recordExpense && goal.targetAmountCents > 0) {
+      final assets = _accounts.where((a) => a.type == AccountType.asset).toList();
+      final expenses = _accounts.where((a) => a.type == AccountType.expense).toList();
+      final srcId = walletId ?? (assets.isNotEmpty ? assets.first.id : null);
+      final expId = expenses.isNotEmpty ? expenses.first.id : null;
+      if (srcId != null && expId != null) {
+        final spendCents = goal.currentBalanceCents > 0
+            ? goal.currentBalanceCents
+            : goal.targetAmountCents;
+        await recordTransaction(
+          description: 'Purchased: ${goal.name}',
+          postings: [
+            PostingModel(accountId: expId, amountCents: spendCents),
+            PostingModel(accountId: srcId, amountCents: -spendCents),
+          ],
+          note: goal.note ?? 'Wish-list goal completed',
+        );
+      }
+    }
+
+    try {
+      await DatabaseHelper.instance
+          .upsertSavingsGoal(_profileId, updated)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (markGoalPurchased): $e');
+    }
+    return true;
+  }
+
+  Future<void> deleteSavingsGoal(String goalId) async {
+    _savingsGoals.removeWhere((g) => g.id == goalId);
+    _snapshotCurrentVault();
+    notifyListeners();
+    try {
+      await DatabaseHelper.instance
+          .deleteSavingsGoal(_profileId, goalId)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (deleteSavingsGoal): $e');
+    }
   }
 
   Future<bool> depositToGoal(String goalId, int amountCents, {String? sourceAssetAccountId}) async {
@@ -261,9 +405,17 @@ class VaultRepository extends ChangeNotifier {
     final sourceId = sourceAssetAccountId ?? (assetAccounts.isNotEmpty ? assetAccounts.first.id : null);
 
     if (sourceId != null) {
-      final updatedBalance = goal.currentBalanceCents + amountCents;
-      _savingsGoals[index] = goal.copyWith(currentBalanceCents: updatedBalance);
+      final updated = goal.copyWith(currentBalanceCents: goal.currentBalanceCents + amountCents);
+      _savingsGoals[index] = updated;
+      _snapshotCurrentVault();
       notifyListeners();
+      try {
+        await DatabaseHelper.instance
+            .upsertSavingsGoal(_profileId, updated)
+            .timeout(const Duration(seconds: 2));
+      } catch (e) {
+        debugPrint('Persistence notice (depositToGoal): $e');
+      }
       return true;
     }
     return false;
@@ -277,23 +429,60 @@ class VaultRepository extends ChangeNotifier {
     if (goal.isLocked) return false; // Locked vault requires explicit unlock first
     if (goal.currentBalanceCents < amountCents) return false;
 
-    final updatedBalance = goal.currentBalanceCents - amountCents;
-    _savingsGoals[index] = goal.copyWith(currentBalanceCents: updatedBalance);
+    final updated = goal.copyWith(currentBalanceCents: goal.currentBalanceCents - amountCents);
+    _savingsGoals[index] = updated;
+    _snapshotCurrentVault();
     notifyListeners();
+    try {
+      await DatabaseHelper.instance
+          .upsertSavingsGoal(_profileId, updated)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (withdrawFromGoal): $e');
+    }
     return true;
   }
 
   void toggleGoalLock(String goalId, bool locked) {
     final index = _savingsGoals.indexWhere((g) => g.id == goalId);
     if (index != -1) {
-      _savingsGoals[index] = _savingsGoals[index].copyWith(isLocked: locked);
+      final updated = _savingsGoals[index].copyWith(isLocked: locked);
+      _savingsGoals[index] = updated;
+      _snapshotCurrentVault();
       notifyListeners();
+      DatabaseHelper.instance
+          .upsertSavingsGoal(_profileId, updated)
+          .timeout(const Duration(seconds: 2))
+          .catchError((_) {});
     }
   }
 
   void removeSavingsGoal(String goalId) {
     _savingsGoals.removeWhere((g) => g.id == goalId);
+    _snapshotCurrentVault();
     notifyListeners();
+    DatabaseHelper.instance
+        .deleteSavingsGoal(_profileId, goalId)
+        .timeout(const Duration(seconds: 2))
+        .catchError((_) {});
+  }
+
+  /// Removes a deleted receipt filename from its parent transaction in memory & SQLite.
+  Future<void> removeReceiptFromTransaction(String txId, String filename) async {
+    final index = _transactions.indexWhere((t) => t.id == txId);
+    if (index == -1) return;
+    final tx = _transactions[index];
+    final nextPaths = tx.receiptPaths.where((p) => p != filename).toList();
+    _transactions[index] = tx.copyWith(receiptPaths: nextPaths);
+    _snapshotCurrentVault();
+    notifyListeners();
+    try {
+      await DatabaseHelper.instance
+          .updateTransactionReceipts(_profileId, txId, nextPaths)
+          .timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (updateTransactionReceipts): $e');
+    }
   }
 
   /// Asynchronously loads persistent SQLite data for this profile into memory
@@ -347,13 +536,34 @@ class VaultRepository extends ChangeNotifier {
         _envelopes.clear();
         _envelopes.addAll(dbEnvelopes);
       }
+
+      final dbGoals = await DatabaseHelper.instance.getSavingsGoals(profileId).timeout(const Duration(seconds: 2));
+      if (dbGoals.isNotEmpty) {
+        _savingsGoals.clear();
+        _savingsGoals.addAll(dbGoals);
+      }
+
+      final dbRecurring = await DatabaseHelper.instance
+          .getRecurringTransactions(profileId)
+          .timeout(const Duration(seconds: 2));
+      if (dbRecurring.isNotEmpty) {
+        _recurringTransactions.clear();
+        _recurringTransactions.addAll(dbRecurring);
+      }
     } catch (e) {
       debugPrint('Notice loading persistent vault: $e');
     }
 
+    await loadSecondaryCurrency();
+
     // Calculate Available to Assign
     final totalAssigned = _envelopes.fold(0, (sum, e) => sum + e.assignedCents);
     _availableToAssignCents = totalAssetsCents - totalAssigned;
+
+    // Auto-post any recurring salaries/bills that are currently due & opted into auto-post
+    if (_recurringTransactions.any((r) => r.isActive && r.autoPost && r.isDue)) {
+      await autoPostDueRecurringTransactions();
+    }
 
     _snapshotCurrentVault();
     notifyListeners();
@@ -817,6 +1027,96 @@ class VaultRepository extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<bool> updateAccount({
+    required String accountId,
+    required String name,
+    IconData? icon,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+    final index = _accounts.indexWhere((a) => a.id == accountId);
+    if (index == -1) return false;
+
+    final updated = _accounts[index].copyWith(
+      name: trimmed,
+      icon: icon ?? _accounts[index].icon,
+    );
+    _accounts[index] = updated;
+    _snapshotCurrentVault();
+    notifyListeners();
+
+    try {
+      await DatabaseHelper.instance
+          .updateAccount(_profileId, updated)
+          .timeout(const Duration(seconds: 2));
+      final event = CrdtSyncEngine.instance.createMutationEvent(
+        profileId: _profileId,
+        entityType: 'account',
+        entityId: updated.id,
+        action: 'update',
+        payload: {'name': updated.name, 'icon_code': updated.icon.codePoint},
+      );
+      await DatabaseHelper.instance.insertCrdtEvent(event).timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (updateAccount): $e');
+    }
+
+    try {
+      GoogleDriveService.instance.scheduleDebouncedSync();
+    } catch (_) {}
+    return true;
+  }
+
+  Future<({bool success, String message})> deleteAccount(String accountId) async {
+    final index = _accounts.indexWhere((a) => a.id == accountId);
+    if (index == -1) {
+      return (success: false, message: 'Wallet not found.');
+    }
+    final acc = _accounts[index];
+
+    if (acc.type == AccountType.asset) {
+      final assetCount = _accounts.where((a) => a.type == AccountType.asset).length;
+      if (assetCount <= 1) {
+        return (
+          success: false,
+          message: 'You must keep at least one Cash & Bank wallet.',
+        );
+      }
+    }
+
+    if (acc.balanceCents != 0) {
+      return (
+        success: false,
+        message: 'Move or zero out this wallet\'s balance before deleting it.',
+      );
+    }
+
+    _accounts.removeAt(index);
+    _snapshotCurrentVault();
+    notifyListeners();
+
+    try {
+      await DatabaseHelper.instance
+          .deleteAccount(_profileId, accountId)
+          .timeout(const Duration(seconds: 2));
+      final event = CrdtSyncEngine.instance.createMutationEvent(
+        profileId: _profileId,
+        entityType: 'account',
+        entityId: accountId,
+        action: 'delete',
+        payload: {'name': acc.name},
+      );
+      await DatabaseHelper.instance.insertCrdtEvent(event).timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (deleteAccount): $e');
+    }
+
+    try {
+      GoogleDriveService.instance.scheduleDebouncedSync();
+    } catch (_) {}
+    return (success: true, message: 'Deleted wallet "${acc.name}".');
+  }
+
   // ---------------------------------------------------------------------------
   // Double-Entry Transaction Operations
   // ---------------------------------------------------------------------------
@@ -881,6 +1181,157 @@ class VaultRepository extends ChangeNotifier {
     }
 
     // Debounced background sync (~5s after edits)
+    try {
+      GoogleDriveService.instance.scheduleDebouncedSync();
+    } catch (_) {}
+    return true;
+  }
+
+  /// Atomically reverses a transaction's double-entry postings across affected accounts
+  /// and deletes it from memory and SQLite.
+  Future<bool> deleteTransaction(String txId) async {
+    final txIndex = _transactions.indexWhere((t) => t.id == txId);
+    if (txIndex == -1) return false;
+    final tx = _transactions[txIndex];
+
+    // Reverse every posting's balance delta
+    for (final p in tx.postings) {
+      final accIndex = _accounts.indexWhere((a) => a.id == p.accountId);
+      if (accIndex != -1) {
+        final acc = _accounts[accIndex];
+        int reversedBalance = acc.balanceCents;
+        if (acc.type == AccountType.asset || acc.type == AccountType.expense) {
+          reversedBalance -= p.amountCents;
+        } else {
+          reversedBalance -= (-p.amountCents);
+        }
+        _accounts[accIndex] = acc.copyWith(balanceCents: reversedBalance);
+        try {
+          await DatabaseHelper.instance
+              .updateAccountBalance(acc.id, reversedBalance)
+              .timeout(const Duration(seconds: 2));
+        } catch (e) {
+          debugPrint('Persistence notice (reverseAccountBalance): $e');
+        }
+      }
+    }
+
+    _transactions.removeAt(txIndex);
+    final totalAssigned = _envelopes.fold<int>(0, (sum, e) => sum + e.assignedCents);
+    _availableToAssignCents = totalAssetsCents - totalAssigned;
+    _snapshotCurrentVault();
+    notifyListeners();
+
+    try {
+      await DatabaseHelper.instance
+          .deleteTransaction(_profileId, txId)
+          .timeout(const Duration(seconds: 2));
+      final event = CrdtSyncEngine.instance.createMutationEvent(
+        profileId: _profileId,
+        entityType: 'transaction',
+        entityId: txId,
+        action: 'delete',
+        payload: {'description': tx.description},
+      );
+      await DatabaseHelper.instance.insertCrdtEvent(event).timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (deleteTransaction): $e');
+    }
+
+    try {
+      GoogleDriveService.instance.scheduleDebouncedSync();
+    } catch (_) {}
+    return true;
+  }
+
+  /// Atomically edits an existing transaction, reversing its previous postings and applying
+  /// the new verified zero-sum postings across all affected accounts.
+  Future<bool> updateTransaction({
+    required String txId,
+    required String description,
+    required List<PostingModel> postings,
+    DateTime? timestamp,
+    String? note,
+  }) async {
+    if (postings.isEmpty) return false;
+    final sum = postings.fold<int>(0, (acc, p) => acc + p.amountCents);
+    if (sum != 0) return false;
+
+    final txIndex = _transactions.indexWhere((t) => t.id == txId);
+    if (txIndex == -1) return false;
+    final oldTx = _transactions[txIndex];
+
+    // 1. Reverse old postings
+    final touchedAccountIds = <String>{};
+    for (final p in oldTx.postings) {
+      final accIndex = _accounts.indexWhere((a) => a.id == p.accountId);
+      if (accIndex != -1) {
+        final acc = _accounts[accIndex];
+        final delta = (acc.type == AccountType.asset || acc.type == AccountType.expense)
+            ? -p.amountCents
+            : p.amountCents;
+        _accounts[accIndex] = acc.copyWith(balanceCents: acc.balanceCents + delta);
+        touchedAccountIds.add(acc.id);
+      }
+    }
+
+    // 2. Apply new postings
+    for (final p in postings) {
+      final accIndex = _accounts.indexWhere((a) => a.id == p.accountId);
+      if (accIndex != -1) {
+        final acc = _accounts[accIndex];
+        final delta = (acc.type == AccountType.asset || acc.type == AccountType.expense)
+            ? p.amountCents
+            : -p.amountCents;
+        _accounts[accIndex] = acc.copyWith(balanceCents: acc.balanceCents + delta);
+        touchedAccountIds.add(acc.id);
+      }
+    }
+
+    final updatedTx = oldTx.copyWith(
+      description: description.trim().isEmpty ? oldTx.description : description.trim(),
+      postings: postings,
+      timestamp: timestamp ?? oldTx.timestamp,
+      note: note,
+    );
+    _transactions[txIndex] = updatedTx;
+    _transactions.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+
+    final totalAssigned = _envelopes.fold<int>(0, (sum, e) => sum + e.assignedCents);
+    _availableToAssignCents = totalAssetsCents - totalAssigned;
+    _snapshotCurrentVault();
+    notifyListeners();
+
+    try {
+      for (final accId in touchedAccountIds) {
+        final acc = _findAccount(accId);
+        if (acc != null) {
+          await DatabaseHelper.instance
+              .updateAccountBalance(acc.id, acc.balanceCents)
+              .timeout(const Duration(seconds: 2));
+        }
+      }
+      await DatabaseHelper.instance
+          .updateTransaction(_profileId, updatedTx)
+          .timeout(const Duration(seconds: 2));
+      final event = CrdtSyncEngine.instance.createMutationEvent(
+        profileId: _profileId,
+        entityType: 'transaction',
+        entityId: updatedTx.id,
+        action: 'update',
+        payload: {
+          'description': updatedTx.description,
+          'timestamp_ms': updatedTx.timestamp.millisecondsSinceEpoch,
+          'postings': updatedTx.postings
+              .map((p) => {'account_id': p.accountId, 'amount_cents': p.amountCents})
+              .toList(),
+        },
+      );
+      await DatabaseHelper.instance.insertCrdtEvent(event).timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (updateTransaction): $e');
+    }
+
     try {
       GoogleDriveService.instance.scheduleDebouncedSync();
     } catch (_) {}
@@ -977,6 +1428,81 @@ class VaultRepository extends ChangeNotifier {
   }) async {
     await assignToEnvelope(fromEnvelopeId, -cents);
     await assignToEnvelope(toEnvelopeId, cents);
+  }
+
+  Future<bool> updateEnvelope({
+    required String envelopeId,
+    required String name,
+    required int targetCents,
+    IconData? icon,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+    final index = _envelopes.indexWhere((e) => e.id == envelopeId);
+    if (index == -1) return false;
+
+    final updated = _envelopes[index].copyWith(
+      name: trimmed,
+      targetCents: targetCents < 0 ? 0 : targetCents,
+      icon: icon ?? _envelopes[index].icon,
+    );
+    _envelopes[index] = updated;
+    _snapshotCurrentVault();
+    notifyListeners();
+
+    try {
+      await DatabaseHelper.instance
+          .updateEnvelope(_profileId, updated)
+          .timeout(const Duration(seconds: 2));
+      final event = CrdtSyncEngine.instance.createMutationEvent(
+        profileId: _profileId,
+        entityType: 'envelope',
+        entityId: updated.id,
+        action: 'update',
+        payload: {'name': updated.name, 'target_cents': updated.targetCents},
+      );
+      await DatabaseHelper.instance.insertCrdtEvent(event).timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (updateEnvelope): $e');
+    }
+
+    try {
+      GoogleDriveService.instance.scheduleDebouncedSync();
+    } catch (_) {}
+    return true;
+  }
+
+  Future<bool> deleteEnvelope(String envelopeId) async {
+    final index = _envelopes.indexWhere((e) => e.id == envelopeId);
+    if (index == -1) return false;
+
+    final env = _envelopes[index];
+    _envelopes.removeAt(index);
+    // Return assigned limit back to Safe-to-Budget pool
+    _availableToAssignCents += env.assignedCents;
+    _snapshotCurrentVault();
+    notifyListeners();
+
+    try {
+      await DatabaseHelper.instance
+          .deleteEnvelope(_profileId, envelopeId)
+          .timeout(const Duration(seconds: 2));
+      final event = CrdtSyncEngine.instance.createMutationEvent(
+        profileId: _profileId,
+        entityType: 'envelope',
+        entityId: envelopeId,
+        action: 'delete',
+        payload: {'name': env.name},
+      );
+      await DatabaseHelper.instance.insertCrdtEvent(event).timeout(const Duration(seconds: 2));
+    } catch (e) {
+      debugPrint('Persistence notice (deleteEnvelope): $e');
+    }
+
+    try {
+      GoogleDriveService.instance.scheduleDebouncedSync();
+    } catch (_) {}
+    return true;
   }
 
   // ---------------------------------------------------------------------------

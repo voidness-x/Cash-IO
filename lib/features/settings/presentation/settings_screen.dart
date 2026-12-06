@@ -6,7 +6,6 @@ import '../../../core/theme/theme_controller.dart';
 import '../../../core/theme/frosted_scaffold.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/sync/google_drive_service.dart';
-import '../../../core/backup/cashio_backup_manager.dart';
 import '../../../core/security/clipboard_sanitizer.dart';
 import '../../../core/security/hardware_vault_service.dart';
 import '../../../core/services/update_receiver_service.dart';
@@ -14,6 +13,8 @@ import '../../profile_setup/presentation/quick_financial_setup_sheet.dart';
 import '../../subscriptions/presentation/recurring_bills_sheet.dart';
 import '../../fx/presentation/fx_converter_sheet.dart';
 import '../../vaults/presentation/vault_switcher_sheet.dart';
+import 'backup_restore_sheet.dart';
+import 'change_pin_dialog.dart';
 import 'theme_customizer_sheet.dart';
 import 'update_receiver_sheet.dart';
 
@@ -227,8 +228,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                               ListTile(
                                 leading: Icon(
-                                  drive.isConnected ? Icons.cloud_done : Icons.cloud_queue,
-                                  color: drive.isConnected ? tokens.statusIncome : tokens.accentGold,
+                                  drive.isCloudConfigured && drive.isConnected
+                                      ? Icons.cloud_done
+                                      : Icons.cloud_queue,
+                                  color: drive.isCloudConfigured && drive.isConnected
+                                      ? tokens.statusIncome
+                                      : tokens.accentGold,
                                 ),
                                 title: Text(
                                   'Google Drive E2EE Sync',
@@ -238,11 +243,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                 ),
                                 subtitle: Text(
-                                  drive.isConnected
-                                      ? (isSyncing
-                                          ? 'Encrypting & uploading delta...'
-                                          : 'Connected to drive.appdata • Synced')
-                                      : 'Offline • Sandboxed to drive.appdata',
+                                  drive.statusSummary,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.mukta(
                                     color: isSyncing ? tokens.accentChampagne : tokens.textSecondary,
                                     fontSize: 12,
@@ -257,7 +260,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   onPressed: isSyncing
                                       ? null
                                       : () async {
-                                          if (!drive.isConnected) {
+                                          if (!drive.isCloudConfigured) {
+                                            await _showDriveOAuthDialog(context, tokens);
+                                          } else if (!drive.isConnected) {
                                             await drive.connectGoogleDrive();
                                           } else {
                                             await drive.syncNow();
@@ -266,7 +271,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   child: Text(
                                     isSyncing
                                         ? 'Syncing...'
-                                        : (drive.isConnected ? 'Sync Now' : 'Connect'),
+                                        : (!drive.isCloudConfigured
+                                            ? 'Setup'
+                                            : (drive.isConnected ? 'Sync Now' : 'Connect')),
                                     style: GoogleFonts.mukta(fontWeight: FontWeight.w700),
                                   ),
                                 ),
@@ -366,6 +373,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           Divider(height: 1, color: tokens.borderSubtle),
                           ListTile(
+                            key: const ValueKey('settings_change_pin_tile'),
                             leading: Icon(Icons.pin_outlined, color: tokens.accentGold),
                             title: Text(
                               'Change 6-Digit Master PIN',
@@ -374,17 +382,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                            subtitle: Text(
+                              'Verify current PIN & rotate hardware enclave salt',
+                              style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
+                            ),
                             trailing: Icon(Icons.chevron_right, color: tokens.textTertiary),
                             onTap: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Enter current PIN on keypad to change.',
-                                    style: GoogleFonts.mukta(fontWeight: FontWeight.w600),
-                                  ),
-                                  backgroundColor: tokens.accentGold,
-                                  behavior: SnackBarBehavior.floating,
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: tokens.bgPrimary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(top: Radius.circular(tokens.radiusLg)),
                                 ),
+                                builder: (ctx) => ChangePinDialog(profileId: repo.profileId),
                               );
                             },
                           ),
@@ -464,36 +475,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           Divider(height: 1, color: tokens.borderSubtle),
                           ListTile(
+                            key: const ValueKey('settings_backup_restore_tile'),
                             leading: Icon(Icons.shield_outlined, color: tokens.accentChampagne),
                             title: Text(
-                              'Create Encrypted Backup (.cashio)',
+                              'Encrypted Backup & Restore (.cashio)',
                               style: GoogleFonts.mukta(
                                 color: tokens.textPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             subtitle: Text(
-                              'Encrypted archive for manual transfer',
+                              'Passphrase-protected export & instant vault restore',
                               style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
                             ),
                             trailing: Icon(Icons.chevron_right, color: tokens.textTertiary),
-                            onTap: () async {
-                              final file = await CashIOBackupManager.instance.exportEncryptedBackup(
-                                profileId: repo.profileId,
-                                backupPassword: 'backup_${repo.profileId}',
+                            onTap: () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: tokens.bgPrimary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(top: Radius.circular(tokens.radiusLg)),
+                                ),
+                                builder: (ctx) => BackupRestoreSheet(profileId: repo.profileId),
                               );
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Encrypted bundle exported: ${file.path.split(RegExp(r"[/\\]")).last}',
-                                      style: GoogleFonts.mukta(fontWeight: FontWeight.w600),
-                                    ),
-                                    backgroundColor: tokens.statusIncome,
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                              }
                             },
                           ),
                           Divider(height: 1, color: tokens.borderSubtle),
@@ -524,14 +529,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ListTile(
                             leading: Icon(Icons.repeat_rounded, color: tokens.statusIncome),
                             title: Text(
-                              'Recurring Bills & Subscriptions',
+                              'Recurring Income & Bills',
                               style: GoogleFonts.mukta(
                                 color: tokens.textPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             subtitle: Text(
-                              'Manage scheduled payments & automated entries',
+                              'Manage salaries, bills & auto-post schedules (${repo.recurringTransactions.length} active)',
                               style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
                             ),
                             trailing: Icon(Icons.chevron_right, color: tokens.textTertiary),
@@ -1083,5 +1088,73 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       },
     );
+  }
+
+  Future<void> _showDriveOAuthDialog(BuildContext context, CashIOThemeExtension tokens) async {
+    final tokenCtrl = TextEditingController();
+    final drive = GoogleDriveService.instance;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: tokens.bgSurface,
+        title: Text(
+          'Google Drive E2EE Sync Setup',
+          style: GoogleFonts.spaceGrotesk(
+            color: tokens.textPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Cash-IO is air-gapped by default and ships without third-party cloud tracking keys. To sync directly to your private Google Drive appDataFolder, paste a Google OAuth 2.0 bearer token scoped to drive.appdata—or use Encrypted Backup & Restore (.cashio) for offline cross-device transfer.',
+                style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12.5, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: tokenCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'OAuth 2.0 Access Token (Optional)',
+                  hintText: 'ya29....',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await drive.syncNow();
+            },
+            child: const Text('Stage Locally'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final token = tokenCtrl.text.trim();
+              if (token.isNotEmpty) {
+                drive.configureOAuthAccessToken(token);
+                Navigator.pop(ctx);
+                await drive.syncNow();
+              } else {
+                Navigator.pop(ctx);
+              }
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.accentGold,
+              foregroundColor: tokens.bgPrimary,
+            ),
+            child: const Text('Connect & Sync'),
+          ),
+        ],
+      ),
+    );
+    tokenCtrl.dispose();
   }
 }

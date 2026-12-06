@@ -68,11 +68,11 @@ void main() {
       expect(find.text('Add Wallet'), findsOneWidget);
       expect(find.text('Move Money'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('SAVINGS GOALS & LOCKED VAULTS'),
+        find.text('WISH LIST & SAVINGS GOALS'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('SAVINGS GOALS & LOCKED VAULTS'), findsOneWidget);
+      expect(find.text('WISH LIST & SAVINGS GOALS'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 6));

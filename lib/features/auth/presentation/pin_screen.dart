@@ -184,6 +184,134 @@ class _PinAuthScreenState extends State<PinAuthScreen> with TickerProviderStateM
     });
   }
 
+  Future<void> _showSeedRecoveryDialog(CashIOThemeExtension tokens) async {
+    final seedCtrl = TextEditingController();
+    final newPinCtrl = TextEditingController();
+    final confirmPinCtrl = TextEditingController();
+    String? errorMsg;
+
+    final recovered = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: tokens.bgSurface,
+          title: Text(
+            'Recover Master PIN',
+            style: GoogleFonts.spaceGrotesk(
+              color: tokens.textPrimary,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Enter your 12-word recovery phrase separated by spaces, then choose a new 6-digit PIN.',
+                  style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12.5),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: seedCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: '12-Word Recovery Phrase',
+                    hintText: 'word1 word2 word3 ...',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: newPinCtrl,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'New 6-Digit PIN',
+                    counterText: '',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: confirmPinCtrl,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Confirm New 6-Digit PIN',
+                    counterText: '',
+                  ),
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    errorMsg!,
+                    style: GoogleFonts.mukta(
+                      color: tokens.statusExpense,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final newPin = newPinCtrl.text.trim();
+                final confirmPin = confirmPinCtrl.text.trim();
+                if (newPin != confirmPin) {
+                  setDialogState(() => errorMsg = 'New PIN and confirmation do not match.');
+                  return;
+                }
+                final result = await HardwareVaultService.instance.recoverProfilePinWithMnemonic(
+                  profileId: VaultRepository.instance.profileId,
+                  enteredMnemonic: seedCtrl.text,
+                  newPin: newPin,
+                );
+                if (result.success) {
+                  if (ctx.mounted) Navigator.pop(ctx, true);
+                } else {
+                  setDialogState(() => errorMsg = result.message);
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.accentGold,
+                foregroundColor: tokens.bgPrimary,
+              ),
+              child: const Text('Reset PIN & Unlock'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    seedCtrl.dispose();
+    newPinCtrl.dispose();
+    confirmPinCtrl.dispose();
+
+    if (recovered == true && mounted) {
+      _lockoutTimer?.cancel();
+      setState(() {
+        _lockoutSeconds = 0;
+        _failedAttempts = 0;
+        _enteredPin = '';
+      });
+      await VaultRepository.instance.loadPersistentVault(VaultRepository.instance.profileId);
+      if (mounted) {
+        widget.onAuthenticated();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
@@ -306,6 +434,21 @@ class _PinAuthScreenState extends State<PinAuthScreen> with TickerProviderStateM
 
                     // Responsive Numeric & Fingerprint Keypad
                     _buildKeypad(tokens, keyWidth: keyWidth, keyHeight: keyHeight),
+
+                    SizedBox(height: compactHeight ? tokens.space2 : tokens.space3),
+                    TextButton.icon(
+                      key: const ValueKey('pin_forgot_recovery_button'),
+                      onPressed: () => _showSeedRecoveryDialog(tokens),
+                      icon: Icon(Icons.vpn_key_outlined, size: 15, color: tokens.textSecondary),
+                      label: Text(
+                        'Forgot PIN? Recover with 12-Word Phrase',
+                        style: GoogleFonts.mukta(
+                          color: tokens.textSecondary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

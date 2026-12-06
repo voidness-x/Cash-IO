@@ -1,9 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../models/finance_models.dart';
+import '../utils/cashio_icons.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -24,7 +26,7 @@ class DatabaseHelper {
         return await databaseFactory.openDatabase(
           filePath,
           options: OpenDatabaseOptions(
-            version: 2,
+            version: 3,
             onCreate: _createDB,
             onUpgrade: _onUpgrade,
           ),
@@ -33,7 +35,7 @@ class DatabaseHelper {
         return await databaseFactory.openDatabase(
           inMemoryDatabasePath,
           options: OpenDatabaseOptions(
-            version: 2,
+            version: 3,
             onCreate: _createDB,
             onUpgrade: _onUpgrade,
           ),
@@ -46,7 +48,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -113,6 +115,7 @@ class DatabaseHelper {
         assigned_cents INTEGER NOT NULL DEFAULT 0,
         spent_cents INTEGER NOT NULL DEFAULT 0,
         target_cents INTEGER NOT NULL DEFAULT 0,
+        icon_code INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
       )
     ''');
@@ -132,8 +135,48 @@ class DatabaseHelper {
       )
     ''');
 
+    // 7 & 8. Wish-List Savings Goals & Recurring Schedules (Schema v3)
+    await _createV3Tables(db);
+
     // Create high-performance composite indices
     await _createIndices(db);
+  }
+
+  Future<void> _createV3Tables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS savings_goals (
+        id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        target_amount_cents INTEGER NOT NULL,
+        current_balance_cents INTEGER NOT NULL DEFAULT 0,
+        target_date_ms INTEGER NOT NULL,
+        is_locked INTEGER NOT NULL DEFAULT 0,
+        icon_code INTEGER NOT NULL DEFAULT 0,
+        account_id TEXT,
+        note TEXT,
+        is_purchased INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS recurring_transactions (
+        id TEXT PRIMARY KEY,
+        profile_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        source_account_id TEXT NOT NULL,
+        destination_account_id TEXT NOT NULL,
+        interval TEXT NOT NULL,
+        next_due_date_ms INTEGER NOT NULL,
+        is_expense INTEGER NOT NULL DEFAULT 1,
+        auto_post INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        icon_code INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (profile_id) REFERENCES profiles (id) ON DELETE CASCADE
+      )
+    ''');
   }
 
   Future<void> _createIndices(Database db) async {
@@ -143,10 +186,20 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_postings_acc_amount ON postings(account_id, amount_cents);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_envelopes_profile ON envelopes(profile_id);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_crdt_profile_clock ON crdt_events(profile_id, lamport_clock ASC);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_goals_profile ON savings_goals(profile_id);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_recurring_profile ON recurring_transactions(profile_id);');
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
+    if (oldVersion < 3) {
+      await _createV3Tables(db);
+      try {
+        await db.execute('ALTER TABLE envelopes ADD COLUMN icon_code INTEGER NOT NULL DEFAULT 0;');
+      } catch (_) {
+        // Column already exists
+      }
+    }
+    if (oldVersion < 3) {
       await _createIndices(db);
     }
   }
@@ -200,6 +253,16 @@ class DatabaseHelper {
     );
   }
 
+  Future<void> updateProfilePinSalt(String profileId, String newSalt) async {
+    final db = await database;
+    await db.update(
+      'profiles',
+      {'pin_salt': newSalt},
+      where: 'id = ?',
+      whereArgs: [profileId],
+    );
+  }
+
   /// Atomically deletes a vault profile and all of its isolated ledger rows.
   Future<void> deleteProfile(String profileId) async {
     final db = await database;
@@ -212,6 +275,8 @@ class DatabaseHelper {
       await txn.delete('envelopes', where: 'profile_id = ?', whereArgs: [profileId]);
       await txn.delete('accounts', where: 'profile_id = ?', whereArgs: [profileId]);
       await txn.delete('crdt_events', where: 'profile_id = ?', whereArgs: [profileId]);
+      await txn.delete('savings_goals', where: 'profile_id = ?', whereArgs: [profileId]);
+      await txn.delete('recurring_transactions', where: 'profile_id = ?', whereArgs: [profileId]);
       await txn.delete('profiles', where: 'id = ?', whereArgs: [profileId]);
     });
   }
@@ -237,6 +302,10 @@ class DatabaseHelper {
         ),
         currency: m['currency'] as String,
         balanceCents: m['balance_cents'] as int,
+        icon: CashIOIcons.fromCodePoint(
+          m['icon_code'] as int?,
+          fallback: Icons.account_balance_wallet_outlined,
+        ),
       );
     }).toList();
   }
@@ -331,6 +400,84 @@ class DatabaseHelper {
     });
   }
 
+  Future<void> updateTransactionReceipts(
+    String profileId,
+    String txId,
+    List<String> receiptPaths,
+  ) async {
+    final db = await database;
+    await db.update(
+      'transactions',
+      {'receipt_paths': receiptPaths.join(',')},
+      where: 'id = ? AND profile_id = ?',
+      whereArgs: [txId, profileId],
+    );
+  }
+
+  Future<void> updateTransaction(String profileId, TransactionModel tx) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update(
+        'transactions',
+        {
+          'timestamp_ms': tx.timestamp.millisecondsSinceEpoch,
+          'description': tx.description,
+          'note': tx.note,
+          'receipt_paths': tx.receiptPaths.join(','),
+        },
+        where: 'id = ? AND profile_id = ?',
+        whereArgs: [tx.id, profileId],
+      );
+      await txn.delete(
+        'postings',
+        where: 'transaction_id = ?',
+        whereArgs: [tx.id],
+      );
+      for (final p in tx.postings) {
+        await txn.insert('postings', {
+          'transaction_id': tx.id,
+          'account_id': p.accountId,
+          'amount_cents': p.amountCents,
+        });
+      }
+    });
+  }
+
+  Future<void> deleteTransaction(String profileId, String txId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('postings', where: 'transaction_id = ?', whereArgs: [txId]);
+      await txn.delete(
+        'transactions',
+        where: 'id = ? AND profile_id = ?',
+        whereArgs: [txId, profileId],
+      );
+    });
+  }
+
+  Future<void> updateAccount(String profileId, AccountModel acc) async {
+    final db = await database;
+    await db.update(
+      'accounts',
+      {
+        'name': acc.name,
+        'icon_code': acc.icon.codePoint,
+        'currency': acc.currency,
+      },
+      where: 'id = ? AND profile_id = ?',
+      whereArgs: [acc.id, profileId],
+    );
+  }
+
+  Future<void> deleteAccount(String profileId, String accountId) async {
+    final db = await database;
+    await db.delete(
+      'accounts',
+      where: 'id = ? AND profile_id = ?',
+      whereArgs: [accountId, profileId],
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // Envelopes Queries
   // ---------------------------------------------------------------------------
@@ -349,6 +496,10 @@ class DatabaseHelper {
         assignedCents: m['assigned_cents'] as int,
         spentCents: m['spent_cents'] as int,
         targetCents: m['target_cents'] as int,
+        icon: CashIOIcons.fromCodePoint(
+          m['icon_code'] as int?,
+          fallback: Icons.folder_outlined,
+        ),
       );
     }).toList();
   }
@@ -362,6 +513,7 @@ class DatabaseHelper {
       'assigned_cents': env.assignedCents,
       'spent_cents': env.spentCents,
       'target_cents': env.targetCents,
+      'icon_code': env.icon.codePoint,
     });
   }
 
@@ -385,6 +537,31 @@ class DatabaseHelper {
     );
   }
 
+  Future<void> updateEnvelope(String profileId, EnvelopeModel env) async {
+    final db = await database;
+    await db.update(
+      'envelopes',
+      {
+        'name': env.name,
+        'target_cents': env.targetCents,
+        'assigned_cents': env.assignedCents,
+        'spent_cents': env.spentCents,
+        'icon_code': env.icon.codePoint,
+      },
+      where: 'id = ? AND profile_id = ?',
+      whereArgs: [env.id, profileId],
+    );
+  }
+
+  Future<void> deleteEnvelope(String profileId, String envelopeId) async {
+    final db = await database;
+    await db.delete(
+      'envelopes',
+      where: 'id = ? AND profile_id = ?',
+      whereArgs: [envelopeId, profileId],
+    );
+  }
+
   // ---------------------------------------------------------------------------
   // CRDT Event Queries
   // ---------------------------------------------------------------------------
@@ -401,6 +578,138 @@ class DatabaseHelper {
       whereArgs: [profileId],
       orderBy: 'lamport_clock DESC',
       limit: 50,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Savings Goals / Wish-List Queries (Schema v3)
+  // ---------------------------------------------------------------------------
+  Future<List<SavingsGoalModel>> getSavingsGoals(String profileId) async {
+    final db = await database;
+    final maps = await db.query(
+      'savings_goals',
+      where: 'profile_id = ?',
+      whereArgs: [profileId],
+      orderBy: 'is_purchased ASC, target_date_ms ASC',
+    );
+
+    return maps.map((m) {
+      return SavingsGoalModel(
+        id: m['id'] as String,
+        name: m['name'] as String,
+        targetAmountCents: m['target_amount_cents'] as int,
+        currentBalanceCents: m['current_balance_cents'] as int,
+        targetDate: DateTime.fromMillisecondsSinceEpoch(m['target_date_ms'] as int),
+        isLocked: (m['is_locked'] as int? ?? 0) == 1,
+        icon: CashIOIcons.fromCodePoint(
+          m['icon_code'] as int?,
+          fallback: Icons.savings_outlined,
+        ),
+        accountId: m['account_id'] as String?,
+        note: m['note'] as String?,
+        isPurchased: (m['is_purchased'] as int? ?? 0) == 1,
+      );
+    }).toList();
+  }
+
+  Future<void> upsertSavingsGoal(String profileId, SavingsGoalModel goal) async {
+    final db = await database;
+    await db.insert(
+      'savings_goals',
+      {
+        'id': goal.id,
+        'profile_id': profileId,
+        'name': goal.name,
+        'target_amount_cents': goal.targetAmountCents,
+        'current_balance_cents': goal.currentBalanceCents,
+        'target_date_ms': goal.targetDate.millisecondsSinceEpoch,
+        'is_locked': goal.isLocked ? 1 : 0,
+        'icon_code': goal.icon.codePoint,
+        'account_id': goal.accountId,
+        'note': goal.note,
+        'is_purchased': goal.isPurchased ? 1 : 0,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteSavingsGoal(String profileId, String goalId) async {
+    final db = await database;
+    await db.delete(
+      'savings_goals',
+      where: 'id = ? AND profile_id = ?',
+      whereArgs: [goalId, profileId],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Recurring Income & Bills Queries (Schema v3)
+  // ---------------------------------------------------------------------------
+  Future<List<RecurringTransactionModel>> getRecurringTransactions(String profileId) async {
+    final db = await database;
+    final maps = await db.query(
+      'recurring_transactions',
+      where: 'profile_id = ?',
+      whereArgs: [profileId],
+      orderBy: 'next_due_date_ms ASC',
+    );
+
+    return maps.map((m) {
+      final intervalName = m['interval'] as String? ?? 'monthly';
+      final interval = RecurringInterval.values.firstWhere(
+        (e) => e.name == intervalName,
+        orElse: () => RecurringInterval.monthly,
+      );
+      return RecurringTransactionModel(
+        id: m['id'] as String,
+        title: m['title'] as String,
+        amountCents: m['amount_cents'] as int,
+        sourceAccountId: m['source_account_id'] as String,
+        destinationAccountId: m['destination_account_id'] as String,
+        interval: interval,
+        nextDueDate: DateTime.fromMillisecondsSinceEpoch(m['next_due_date_ms'] as int),
+        isExpense: (m['is_expense'] as int? ?? 1) == 1,
+        autoPost: (m['auto_post'] as int? ?? 0) == 1,
+        isActive: (m['is_active'] as int? ?? 1) == 1,
+        icon: CashIOIcons.fromCodePoint(
+          m['icon_code'] as int?,
+          fallback: Icons.repeat_rounded,
+        ),
+      );
+    }).toList();
+  }
+
+  Future<void> upsertRecurringTransaction(
+    String profileId,
+    RecurringTransactionModel rec,
+  ) async {
+    final db = await database;
+    await db.insert(
+      'recurring_transactions',
+      {
+        'id': rec.id,
+        'profile_id': profileId,
+        'title': rec.title,
+        'amount_cents': rec.amountCents,
+        'source_account_id': rec.sourceAccountId,
+        'destination_account_id': rec.destinationAccountId,
+        'interval': rec.interval.name,
+        'next_due_date_ms': rec.nextDueDate.millisecondsSinceEpoch,
+        'is_expense': rec.isExpense ? 1 : 0,
+        'auto_post': rec.autoPost ? 1 : 0,
+        'is_active': rec.isActive ? 1 : 0,
+        'icon_code': rec.icon.codePoint,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteRecurringTransaction(String profileId, String recId) async {
+    final db = await database;
+    await db.delete(
+      'recurring_transactions',
+      where: 'id = ? AND profile_id = ?',
+      whereArgs: [recId, profileId],
     );
   }
 }

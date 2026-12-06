@@ -207,11 +207,16 @@ class FinancialAdvisoryService {
     );
   }
 
-  /// Detects abnormal 7-day spending velocity spikes
+  /// Detects abnormal 7-day spending velocity spikes (expense accounts only)
   bool detectVelocitySpike(VaultRepository repo) {
     final now = DateTime.now();
     final sevenDaysAgo = now.subtract(const Duration(days: 7));
     final thirtyDaysAgo = now.subtract(const Duration(days: 30));
+
+    final expenseAccountIds = {
+      for (final a in repo.accounts)
+        if (a.type == AccountType.expense) a.id,
+    };
 
     int sevenDaySpend = 0;
     int thirtyDaySpend = 0;
@@ -219,17 +224,21 @@ class FinancialAdvisoryService {
     for (final tx in repo.transactions) {
       if (tx.timestamp.isAfter(sevenDaysAgo)) {
         for (final p in tx.postings) {
-          if (p.amountCents > 0) sevenDaySpend += p.amountCents;
+          if (p.amountCents > 0 && expenseAccountIds.contains(p.accountId)) {
+            sevenDaySpend += p.amountCents;
+          }
         }
       }
       if (tx.timestamp.isAfter(thirtyDaysAgo)) {
         for (final p in tx.postings) {
-          if (p.amountCents > 0) thirtyDaySpend += p.amountCents;
+          if (p.amountCents > 0 && expenseAccountIds.contains(p.accountId)) {
+            thirtyDaySpend += p.amountCents;
+          }
         }
       }
     }
 
-    if (thirtyDaySpend == 0) return false;
+    if (thirtyDaySpend == 0 || sevenDaySpend == 0) return false;
     final expectedSevenDaySpend = (thirtyDaySpend / 30.0) * 7.0;
     return sevenDaySpend > (expectedSevenDaySpend * 1.30); // >30% spike
   }

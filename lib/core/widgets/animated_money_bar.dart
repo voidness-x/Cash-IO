@@ -43,24 +43,27 @@ class AnimatedMoneyBar extends StatelessWidget {
           duration: disableAnimations ? Duration.zero : duration,
           curve: Curves.easeOutCubic,
           builder: (context, animatedFraction, _) {
+            final factor = animatedFraction.clamp(0.0, 1.0);
             return FractionallySizedBox(
               alignment: Alignment.centerLeft,
-              widthFactor: animatedFraction.clamp(0.0, 1.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: resolvedFill,
-                  borderRadius: radius,
-                  boxShadow: glow
-                      ? [
-                          BoxShadow(
-                            color: resolvedFill.withValues(alpha: 0.55),
-                            blurRadius: 8,
-                            spreadRadius: 0,
-                          ),
-                        ]
-                      : null,
-                ),
-              ),
+              widthFactor: factor,
+              child: factor <= 0.001
+                  ? const SizedBox.shrink()
+                  : Container(
+                      decoration: BoxDecoration(
+                        color: resolvedFill,
+                        borderRadius: radius,
+                        boxShadow: glow
+                            ? [
+                                BoxShadow(
+                                  color: resolvedFill.withValues(alpha: 0.55),
+                                  blurRadius: 8,
+                                  spreadRadius: 0,
+                                ),
+                              ]
+                            : null,
+                      ),
+                    ),
             );
           },
         ),

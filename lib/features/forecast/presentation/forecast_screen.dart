@@ -503,11 +503,16 @@ class _ForecastScreenState extends State<ForecastScreen> {
                       AnimatedSegmentedMoneyBar(
                         height: 7,
                         segments: [
-                          MoneyBarSegment(weight: incomeRatio30d.clamp(0.05, 0.95), color: tokens.statusIncome),
-                          MoneyBarSegment(
-                            weight: (1.0 - incomeRatio30d).clamp(0.05, 0.95),
-                            color: tokens.statusExpense,
-                          ),
+                          if (pastIncomeCents > 0)
+                            MoneyBarSegment(
+                              weight: pastExpenseCents > 0 ? incomeRatio30d.clamp(0.05, 0.95) : 1.0,
+                              color: tokens.statusIncome,
+                            ),
+                          if (pastExpenseCents > 0)
+                            MoneyBarSegment(
+                              weight: pastIncomeCents > 0 ? (1.0 - incomeRatio30d).clamp(0.05, 0.95) : 1.0,
+                              color: tokens.statusExpense,
+                            ),
                         ],
                       ),
                     const SizedBox(height: 10),

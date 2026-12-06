@@ -6,6 +6,7 @@ import '../../../core/theme/frosted_scaffold.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/security/hardware_vault_service.dart';
+import '../../../core/utils/cashio_icons.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/widgets/animated_money_bar.dart';
 
@@ -478,6 +479,26 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                   ],
                 ),
               ),
+              PopupMenuButton<String>(
+                icon: Icon(Icons.more_vert, size: 18, color: tokens.textTertiary),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                color: tokens.bgSurfaceElevated,
+                onSelected: (action) {
+                  if (action == 'edit') {
+                    _showEditEnvelopeSheet(context, env, currency);
+                  } else if (action == 'delete') {
+                    _confirmDeleteEnvelope(context, env);
+                  }
+                },
+                itemBuilder: (ctx) => [
+                  const PopupMenuItem(value: 'edit', child: Text('Edit Budget')),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Delete Budget', style: TextStyle(color: tokens.statusExpense)),
+                  ),
+                ],
+              ),
             ],
           ),
           SizedBox(height: tokens.space3),
@@ -801,29 +822,25 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
               ),
               SizedBox(height: tokens.space3),
 
-              // Quick Chips
+              // Quick Chips (currency-aware)
               Wrap(
                 spacing: 8,
+                runSpacing: 6,
                 children: [
                   if (available > 0)
                     ActionChip(
-                      label: Text('All Available (${CurrencyUtils.format(available, currency: baseCurrency)})'),
+                      label: Text('All Available (${CurrencyUtils.formatCompact(available, currency: baseCurrency, showSymbol: true)})'),
                       onPressed: () {
-                        amountCtrl.text = (available / 100.0).toStringAsFixed(2);
+                        amountCtrl.text = (available / 100.0).toStringAsFixed(baseCurrency == 'IQD' ? 0 : 2);
                       },
                     ),
-                  ActionChip(
-                    label: const Text('+50'),
-                    onPressed: () => amountCtrl.text = '50',
-                  ),
-                  ActionChip(
-                    label: const Text('+100'),
-                    onPressed: () => amountCtrl.text = '100',
-                  ),
-                  ActionChip(
-                    label: const Text('+250'),
-                    onPressed: () => amountCtrl.text = '250',
-                  ),
+                  ...(baseCurrency == 'IQD'
+                          ? const [10000, 25000, 50000, 100000]
+                          : const [25, 50, 100, 250])
+                      .map((inc) => ActionChip(
+                            label: Text('+$inc'),
+                            onPressed: () => amountCtrl.text = '$inc',
+                          )),
                 ],
               ),
               SizedBox(height: tokens.space5),
@@ -987,5 +1004,144 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
         );
       },
     );
+  }
+
+  void _showEditEnvelopeSheet(BuildContext context, EnvelopeModel env, String currency) {
+    final nameCtrl = TextEditingController(text: env.name);
+    final targetCtrl = TextEditingController(
+      text: (env.targetCents / 100.0).toStringAsFixed(currency == 'IQD' ? 0 : 2),
+    );
+    IconData selectedIcon = env.icon;
+    final tokens = context.tokens;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: tokens.bgSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(tokens.radiusLg)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: tokens.space5,
+                right: tokens.space5,
+                top: tokens.space5,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + tokens.space6,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'EDIT BUDGET',
+                      style: GoogleFonts.spaceGrotesk(
+                        color: tokens.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: tokens.space4),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(labelText: 'Budget Name'),
+                    ),
+                    SizedBox(height: tokens.space3),
+                    TextField(
+                      controller: targetCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: 'Monthly Target',
+                        prefixText: '$currency ',
+                      ),
+                    ),
+                    SizedBox(height: tokens.space3),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: CashIOIcons.budgetIcons.map((icon) {
+                        final isSel = selectedIcon == icon;
+                        return InkWell(
+                          onTap: () => setSheetState(() => selectedIcon = icon),
+                          borderRadius: BorderRadius.circular(tokens.radiusSm),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: isSel ? tokens.statusIncome.withValues(alpha: 0.25) : tokens.bgSurfaceElevated,
+                              borderRadius: BorderRadius.circular(tokens.radiusSm),
+                              border: Border.all(color: isSel ? tokens.statusIncome : tokens.borderHairline),
+                            ),
+                            child: Icon(icon, color: isSel ? tokens.statusIncome : tokens.textSecondary, size: 20),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    SizedBox(height: tokens.space5),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: () async {
+                          final name = nameCtrl.text.trim();
+                          if (name.isEmpty) return;
+                          final target = CurrencyUtils.parseToCents(targetCtrl.text);
+                          await VaultRepository.instance.updateEnvelope(
+                            envelopeId: env.id,
+                            name: name,
+                            targetCents: target,
+                            icon: selectedIcon,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.statusIncome,
+                          foregroundColor: tokens.bgPrimary,
+                        ),
+                        child: Text('SAVE CHANGES', style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmDeleteEnvelope(BuildContext context, EnvelopeModel env) async {
+    final tokens = context.tokens;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: tokens.bgSurface,
+        title: Text(
+          'Delete "${env.name}"?',
+          style: GoogleFonts.spaceGrotesk(color: tokens.textPrimary, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          'Any assigned limit in this budget will return to your Safe to Budget pool.',
+          style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 13),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: tokens.statusExpense,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await VaultRepository.instance.deleteEnvelope(env.id);
+    }
   }
 }

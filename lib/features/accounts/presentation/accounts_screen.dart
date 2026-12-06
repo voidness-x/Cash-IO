@@ -5,6 +5,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/theme/frosted_scaffold.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
+import '../../../core/utils/cashio_icons.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/widgets/animated_money_bar.dart';
 import '../../savings/presentation/savings_goals_deck.dart';
@@ -438,7 +439,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
       child: Column(
         children: [
           ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: tokens.space4, vertical: 2),
+            contentPadding: const EdgeInsets.fromLTRB(12, 2, 6, 2),
+            horizontalTitleGap: 10,
             leading: Container(
               width: 38,
               height: 38,
@@ -448,42 +450,20 @@ class _AccountsScreenState extends State<AccountsScreen> {
               ),
               child: Icon(account.icon, color: color, size: 20),
             ),
-            title: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    account.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                if (percentage != null && percentage > 0) ...[
-                  const SizedBox(width: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: tokens.bgSurfaceElevated,
-                      borderRadius: BorderRadius.circular(tokens.radiusXs),
-                    ),
-                    child: Text(
-                      '${(percentage * 100).toStringAsFixed(0)}%',
-                      style: GoogleFonts.spaceGrotesk(
-                        color: tokens.textTertiary,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+            title: Text(
+              account.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.mukta(
+                color: tokens.textPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
             ),
             subtitle: Text(
-              account.type.name.toUpperCase(),
+              percentage != null && percentage > 0
+                  ? '${account.type.name.toUpperCase()} • ${(percentage * 100).toStringAsFixed(0)}%'
+                  : account.type.name.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.spaceGrotesk(
@@ -497,7 +477,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 105),
+                  constraints: const BoxConstraints(maxWidth: 96),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
@@ -511,18 +491,34 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                   ),
                 ),
-                if (onTransfer != null) ...[
-                  const SizedBox(width: 4),
-                  IconButton(
-                    icon: Icon(Icons.sync_alt_rounded, size: 18, color: tokens.accentGold),
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Transfer',
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      onTransfer();
+                SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: PopupMenuButton<String>(
+                    icon: Icon(Icons.more_vert, size: 17, color: tokens.textTertiary),
+                    padding: EdgeInsets.zero,
+                    color: tokens.bgSurfaceElevated,
+                    onSelected: (action) {
+                      if (action == 'transfer' && onTransfer != null) {
+                        HapticFeedback.lightImpact();
+                        onTransfer();
+                      } else if (action == 'edit') {
+                        _showEditAccountSheet(context, account);
+                      } else if (action == 'delete') {
+                        _confirmDeleteAccount(context, account);
+                      }
                     },
+                    itemBuilder: (ctx) => [
+                      if (onTransfer != null)
+                        const PopupMenuItem(value: 'transfer', child: Text('Move Money')),
+                      const PopupMenuItem(value: 'edit', child: Text('Rename / Icon')),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete Wallet', style: TextStyle(color: tokens.statusExpense)),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -935,5 +931,143 @@ class _AccountsScreenState extends State<AccountsScreen> {
         );
       },
     );
+  }
+
+  void _showEditAccountSheet(BuildContext context, AccountModel account) {
+    final nameCtrl = TextEditingController(text: account.name);
+    IconData selectedIcon = account.icon;
+    final tokens = context.tokens;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: tokens.bgSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(tokens.radiusLg)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: tokens.space5,
+                right: tokens.space5,
+                top: tokens.space5,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + tokens.space6,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'EDIT WALLET / ACCOUNT',
+                      style: GoogleFonts.spaceGrotesk(
+                        color: tokens.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: tokens.space4),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(labelText: 'Account Name'),
+                    ),
+                    SizedBox(height: tokens.space3),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: CashIOIcons.walletIcons.map((icon) {
+                        final isSel = selectedIcon == icon;
+                        return InkWell(
+                          onTap: () => setSheetState(() => selectedIcon = icon),
+                          borderRadius: BorderRadius.circular(tokens.radiusSm),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: isSel ? tokens.statusIncome.withValues(alpha: 0.25) : tokens.bgSurfaceElevated,
+                              borderRadius: BorderRadius.circular(tokens.radiusSm),
+                              border: Border.all(color: isSel ? tokens.statusIncome : tokens.borderHairline),
+                            ),
+                            child: Icon(icon, color: isSel ? tokens.statusIncome : tokens.textSecondary, size: 20),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    SizedBox(height: tokens.space5),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: () async {
+                          final name = nameCtrl.text.trim();
+                          if (name.isEmpty) return;
+                          await VaultRepository.instance.updateAccount(
+                            accountId: account.id,
+                            name: name,
+                            icon: selectedIcon,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.statusIncome,
+                          foregroundColor: tokens.bgPrimary,
+                        ),
+                        child: Text('SAVE CHANGES', style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context, AccountModel account) async {
+    final tokens = context.tokens;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: tokens.bgSurface,
+        title: Text(
+          'Delete "${account.name}"?',
+          style: GoogleFonts.spaceGrotesk(color: tokens.textPrimary, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          account.balanceCents != 0
+              ? 'This wallet still has a balance of ${CurrencyUtils.format(account.balanceCents, currency: account.currency)}. Move or clear the balance before deleting.'
+              : 'Remove this empty wallet from your vault?',
+          style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 13),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          if (account.balanceCents == 0)
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: tokens.statusExpense,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Delete'),
+            ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final result = await VaultRepository.instance.deleteAccount(account.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result.message, style: GoogleFonts.mukta(fontWeight: FontWeight.w600)),
+            backgroundColor: result.success ? tokens.statusIncome : tokens.statusExpense,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 }
