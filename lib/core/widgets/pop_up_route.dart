@@ -20,11 +20,11 @@ class PopUpPageTransitionsBuilder extends PageTransitionsBuilder {
 
     final curved = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeOutQuart,
       reverseCurve: Curves.easeInCubic,
     );
 
-    final scale = Tween<double>(begin: 0.94, end: 1.0).animate(curved);
+    final scale = Tween<double>(begin: 0.96, end: 1.0).animate(curved);
 
     return FadeTransition(
       opacity: curved,
@@ -42,8 +42,8 @@ class PopUpPageRoute<T> extends PageRouteBuilder<T> {
     required WidgetBuilder builder,
     super.settings,
     super.fullscreenDialog,
-    super.transitionDuration = const Duration(milliseconds: 240),
-    super.reverseTransitionDuration = const Duration(milliseconds: 180),
+    super.transitionDuration = const Duration(milliseconds: 360),
+    super.reverseTransitionDuration = const Duration(milliseconds: 260),
   }) : super(
           pageBuilder: (context, animation, secondaryAnimation) => builder(context),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -52,10 +52,10 @@ class PopUpPageRoute<T> extends PageRouteBuilder<T> {
             }
             final curved = CurvedAnimation(
               parent: animation,
-              curve: Curves.easeOutCubic,
+              curve: Curves.easeOutQuart,
               reverseCurve: Curves.easeInCubic,
             );
-            final scale = Tween<double>(begin: 0.94, end: 1.0).animate(curved);
+            final scale = Tween<double>(begin: 0.96, end: 1.0).animate(curved);
             return FadeTransition(
               opacity: curved,
               child: ScaleTransition(

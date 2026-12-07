@@ -17,10 +17,10 @@ class StaggeredEntrance extends StatefulWidget {
     super.key,
     required this.index,
     required this.child,
-    this.delayStep = const Duration(milliseconds: 45),
-    this.duration = const Duration(milliseconds: 420),
-    this.slideOffset = 16.0,
-    this.curve = Curves.easeOutCubic,
+    this.delayStep = const Duration(milliseconds: 65),
+    this.duration = const Duration(milliseconds: 560),
+    this.slideOffset = 12.0,
+    this.curve = Curves.easeOutQuart,
     this.maxDelayIndex = 10,
   });
 
@@ -52,17 +52,29 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
       CurvedAnimation(parent: _controller, curve: widget.curve),
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.98, end: 1.0).animate(
+    _scaleAnimation = Tween<double>(begin: 0.985, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: widget.curve),
     );
+  }
 
-    final cappedIndex = min(widget.index, widget.maxDelayIndex);
-    final totalDelay = widget.delayStep * cappedIndex;
-    Future.delayed(totalDelay, () {
-      if (mounted) {
-        _controller.forward();
-      }
-    });
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1.0;
+      _started = true;
+    } else if (!_started) {
+      _started = true;
+      final cappedIndex = min(widget.index, widget.maxDelayIndex);
+      final totalDelay = widget.delayStep * cappedIndex;
+      Future.delayed(totalDelay, () {
+        if (mounted) {
+          _controller.forward();
+        }
+      });
+    }
   }
 
   @override

@@ -115,6 +115,50 @@ class CurrencyUtils {
     return fixed.endsWith('.0') ? fixed.substring(0, fixed.length - 2) : fixed;
   }
 
+  /// Returns `true` when [currency] uses zero decimal digits (whole units only).
+  static bool isZeroDecimal(String currency) {
+    final code = currency.trim().toUpperCase();
+    return code == 'IQD' || code == 'JPY';
+  }
+
+  /// Formats a numeric value for display inside an editable input [TextField]
+  /// with `,` thousands separators (e.g. `1,000,000` for IQD or `12,500.5` for USD).
+  static String formatInputAmount(double value, {String currency = 'IQD'}) {
+    if (!value.isFinite) return '';
+    final absValue = value.abs();
+    final isNeg = value < 0;
+    final prefix = isNeg ? '-' : '';
+
+    if (isZeroDecimal(currency)) {
+      final rounded = absValue.round().toString();
+      return '$prefix${_insertCommas(rounded)}';
+    }
+
+    var fixed = absValue.toStringAsFixed(2);
+    if (fixed.contains('.')) {
+      fixed = fixed.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    }
+    final parts = fixed.split('.');
+    final intFormatted = _insertCommas(parts[0]);
+    if (parts.length > 1) {
+      return '$prefix$intFormatted.${parts[1]}';
+    }
+    return '$prefix$intFormatted';
+  }
+
+  /// Parses user text input safely into a double, stripping thousands commas.
+  static double parseToDouble(String input) {
+    final cleaned = input.replaceAll(',', '').trim();
+    return double.tryParse(cleaned) ?? 0.0;
+  }
+
+  static String _insertCommas(String digits) {
+    return digits.replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
+  }
+
   /// Parses user text input into minor units (cents).
   static int parseToCents(String input) {
     final cleaned = input.replaceAll(',', '').trim();

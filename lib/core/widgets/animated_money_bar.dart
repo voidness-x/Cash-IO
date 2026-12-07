@@ -18,7 +18,7 @@ class AnimatedMoneyBar extends StatelessWidget {
     this.height = 7.0,
     this.fillColor,
     this.trackColor,
-    this.duration = const Duration(milliseconds: 700),
+    this.duration = const Duration(milliseconds: 850),
     this.glow = false,
     this.borderRadius,
   });
@@ -41,7 +41,7 @@ class AnimatedMoneyBar extends StatelessWidget {
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: disableAnimations ? target : 0.0, end: target),
           duration: disableAnimations ? Duration.zero : duration,
-          curve: Curves.easeOutCubic,
+          curve: Curves.easeOutQuart,
           builder: (context, animatedFraction, _) {
             final factor = animatedFraction.clamp(0.0, 1.0);
             return FractionallySizedBox(
@@ -93,7 +93,7 @@ class AnimatedSegmentedMoneyBar extends StatelessWidget {
     required this.segments,
     this.height = 7.0,
     this.trackColor,
-    this.duration = const Duration(milliseconds: 750),
+    this.duration = const Duration(milliseconds: 850),
   });
 
   @override
@@ -114,7 +114,7 @@ class AnimatedSegmentedMoneyBar extends StatelessWidget {
             : TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: disableAnimations ? 1.0 : 0.0, end: 1.0),
                 duration: disableAnimations ? Duration.zero : duration,
-                curve: Curves.easeOutCubic,
+                curve: Curves.easeOutQuart,
                 builder: (context, reveal, _) {
                   return FractionallySizedBox(
                     alignment: Alignment.centerLeft,

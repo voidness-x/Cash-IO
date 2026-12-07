@@ -7,8 +7,11 @@ import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/security/hardware_vault_service.dart';
 import '../../../core/utils/cashio_icons.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/widgets/animated_money_bar.dart';
+import '../../../core/widgets/collapsible_section.dart';
+import '../../../core/widgets/luminous_card.dart';
 
 class EnvelopesScreen extends StatefulWidget {
   const EnvelopesScreen({super.key});
@@ -69,45 +72,38 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
           body: ListView(
             padding: EdgeInsets.fromLTRB(
               tokens.space4,
+              tokens.space3,
               tokens.space4,
-              tokens.space4,
-              MediaQuery.paddingOf(context).bottom + 112,
+              tokens.space6,
             ),
             children: [
-              // 1. Glowing Safe to Budget Command Hero
+              // 1. Calm Luminous Safe to Budget Hero
               StaggeredEntrance(
                 index: 0,
-                child: Container(
-                  padding: EdgeInsets.all(tokens.space5),
-                  decoration: tokens.heroGlowDecoration(
-                    glowColor: availableCents < 0 ? tokens.statusExpense : tokens.accentGold,
-                  ),
+                child: LuminousCard(
+                  isHero: true,
+                  glowColor: availableCents < 0 ? tokens.statusExpense : tokens.accentGold,
+                  padding: EdgeInsets.all(tokens.space4),
                   child: Column(
                     children: [
                       Row(
                         children: [
                           Container(
-                            width: 48,
-                            height: 48,
+                            width: 46,
+                            height: 46,
                             decoration: BoxDecoration(
                               color: (availableCents < 0
                                       ? tokens.statusExpense
                                       : tokens.statusIncome)
-                                  .withValues(alpha: 0.15),
+                                  .withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(tokens.radiusSm),
-                              border: Border.all(
-                                color: (availableCents < 0
-                                        ? tokens.statusExpense
-                                        : tokens.statusIncome)
-                                    .withValues(alpha: 0.35),
-                              ),
                             ),
                             child: Icon(
                               availableCents < 0
                                   ? Icons.warning_amber_rounded
                                   : (availableCents == 0 ? Icons.task_alt : Icons.savings_outlined),
                               color: availableCents < 0 ? tokens.statusExpense : tokens.statusIncome,
-                              size: 26,
+                              size: 24,
                             ),
                           ),
                           SizedBox(width: tokens.space4),
@@ -124,7 +120,7 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.spaceGrotesk(
                                           color: tokens.textSecondary,
-                                          fontSize: 10,
+                                          fontSize: 10.5,
                                           fontWeight: FontWeight.w800,
                                           letterSpacing: 1.0,
                                         ),
@@ -132,11 +128,11 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                                     ),
                                     const SizedBox(width: 6),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: availableCents < 0
-                                            ? tokens.statusExpense.withValues(alpha: 0.2)
-                                            : tokens.statusIncome.withValues(alpha: 0.2),
+                                            ? tokens.statusExpenseBg
+                                            : tokens.statusIncomeBg,
                                         borderRadius: BorderRadius.circular(tokens.radiusXs),
                                       ),
                                       child: Text(
@@ -158,9 +154,9 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                                   alignment: Alignment.centerLeft,
                                   child: Text(
                                     CurrencyUtils.format(availableCents, currency: currency),
-                                    style: GoogleFonts.jetBrainsMono(
+                                    style: tokens.numericStyle(
                                       color: availableCents < 0 ? tokens.statusExpense : tokens.textPrimary,
-                                      fontSize: 25,
+                                      fontSize: 26,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.5,
                                     ),
@@ -174,7 +170,7 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                                           : 'Your budget caps exceed your cash — lower a limit to balance'),
                                   style: GoogleFonts.mukta(
                                     color: availableCents < 0 ? tokens.statusExpense : tokens.textTertiary,
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -250,32 +246,38 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                             'Add Budget',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700, fontSize: 12),
+                            style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700, fontSize: 12.5),
                           ),
                           style: FilledButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
-                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                            backgroundColor: tokens.accentGold,
+                            foregroundColor: tokens.bgPrimary,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusPill)),
+                            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
                           ),
                         ),
                       ),
                       if (envelopes.length >= 2) ...[
                         SizedBox(width: tokens.space3),
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: FilledButton.tonalIcon(
                             onPressed: () => _showQuickMoveSheet(context, envelopes, currency),
-                            icon: const Icon(Icons.sync_alt_rounded, size: 16),
+                            icon: Icon(Icons.sync_alt_rounded, size: 16, color: tokens.accentGold),
                             label: Text(
                               'Move Limit',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700, fontSize: 12),
+                              style: GoogleFonts.spaceGrotesk(
+                                color: tokens.textPrimary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                              ),
                             ),
-                            style: OutlinedButton.styleFrom(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: tokens.bgSurfaceElevated,
                               foregroundColor: tokens.textPrimary,
-                              backgroundColor: tokens.bgSurface,
-                              side: BorderSide(color: tokens.borderHairline),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
-                              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusPill)),
+                              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
                             ),
                           ),
                         ),
@@ -291,15 +293,15 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                 StaggeredEntrance(
                   index: 1,
                   child: Container(
-                    padding: EdgeInsets.all(tokens.space8),
+                    padding: EdgeInsets.all(tokens.space6),
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       borderRadius: BorderRadius.circular(tokens.radiusMd),
-                      border: Border.all(color: tokens.borderHairline),
+                      border: Border.all(color: tokens.borderSubtle),
                     ),
                     child: Column(
                       children: [
-                        Icon(Icons.pie_chart_outline_rounded, size: 48, color: tokens.textTertiary),
+                        Icon(Icons.pie_chart_outline_rounded, size: 42, color: tokens.textTertiary),
                         SizedBox(height: tokens.space3),
                         Text(
                           'No Monthly Budgets Yet',
@@ -324,9 +326,9 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                             style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w800),
                           ),
                           style: FilledButton.styleFrom(
-                            backgroundColor: tokens.statusIncome,
+                            backgroundColor: tokens.accentGold,
                             foregroundColor: tokens.bgPrimary,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusSm)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(tokens.radiusPill)),
                           ),
                         ),
                       ],
@@ -334,19 +336,26 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                   ),
                 ),
               ] else ...[
-                ...envelopes.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final env = entry.value;
-                  return StaggeredEntrance(
-                    index: 2 + idx,
-                    child: _buildEnvelopeCard(
-                      env: env,
-                      currency: currency,
-                      tokens: tokens,
-                      envelopes: envelopes,
-                    ),
-                  );
-                }),
+                CollapsibleSection(
+                  storageKey: 'budgets_list',
+                  title: 'CATEGORY LIMITS',
+                  collapsedSummary: '${envelopes.length} active',
+                  child: Column(
+                    children: envelopes.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final env = entry.value;
+                      return StaggeredEntrance(
+                        index: 2 + idx,
+                        child: _buildEnvelopeCard(
+                          env: env,
+                          currency: currency,
+                          tokens: tokens,
+                          envelopes: envelopes,
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ],
             ],
           ),
@@ -376,9 +385,9 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: GoogleFonts.jetBrainsMono(
+              style: tokens.numericStyle(
                 color: tokens.textPrimary,
-                fontSize: 12,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -407,7 +416,7 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
         border: Border.all(
-          color: isOverspent ? tokens.statusExpense : tokens.borderHairline,
+          color: isOverspent ? tokens.statusExpense.withValues(alpha: 0.45) : tokens.borderSubtle,
         ),
       ),
       child: Column(
@@ -460,7 +469,7 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                       alignment: Alignment.centerRight,
                       child: Text(
                         CurrencyUtils.format(remaining, currency: currency),
-                        style: GoogleFonts.jetBrainsMono(
+                        style: tokens.numericStyle(
                           color: isOverspent ? tokens.statusExpense : tokens.statusIncome,
                           fontWeight: FontWeight.w800,
                           fontSize: 14,
@@ -710,6 +719,9 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                     TextField(
                       controller: amountCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        CurrencyInputFormatter(currency: baseCurrency),
+                      ],
                       decoration: InputDecoration(
                         labelText: 'Amount to Reallocate',
                         prefixText: '$baseCurrency ',
@@ -814,6 +826,9 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
               TextField(
                 controller: amountCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  CurrencyInputFormatter(currency: baseCurrency),
+                ],
                 autofocus: true,
                 decoration: InputDecoration(
                   prefixText: '$baseCurrency ',
@@ -831,15 +846,21 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                     ActionChip(
                       label: Text('All Available (${CurrencyUtils.formatCompact(available, currency: baseCurrency, showSymbol: true)})'),
                       onPressed: () {
-                        amountCtrl.text = (available / 100.0).toStringAsFixed(baseCurrency == 'IQD' ? 0 : 2);
+                        amountCtrl.text = CurrencyUtils.formatInputAmount(
+                          available / 100.0,
+                          currency: baseCurrency,
+                        );
                       },
                     ),
                   ...(baseCurrency == 'IQD'
                           ? const [10000, 25000, 50000, 100000]
                           : const [25, 50, 100, 250])
                       .map((inc) => ActionChip(
-                            label: Text('+$inc'),
-                            onPressed: () => amountCtrl.text = '$inc',
+                            label: Text('+${CurrencyUtils.formatInputAmount(inc.toDouble(), currency: baseCurrency)}'),
+                            onPressed: () => amountCtrl.text = CurrencyUtils.formatInputAmount(
+                              inc.toDouble(),
+                              currency: baseCurrency,
+                            ),
                           )),
                 ],
               ),
@@ -940,6 +961,9 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                     TextField(
                       controller: targetCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        CurrencyInputFormatter(currency: baseCurrency),
+                      ],
                       decoration: InputDecoration(
                         prefixText: '$baseCurrency ',
                         labelText: 'Monthly Target (Optional)',
@@ -1009,7 +1033,7 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
   void _showEditEnvelopeSheet(BuildContext context, EnvelopeModel env, String currency) {
     final nameCtrl = TextEditingController(text: env.name);
     final targetCtrl = TextEditingController(
-      text: (env.targetCents / 100.0).toStringAsFixed(currency == 'IQD' ? 0 : 2),
+      text: CurrencyUtils.formatInputAmount(env.targetCents / 100.0, currency: currency),
     );
     IconData selectedIcon = env.icon;
     final tokens = context.tokens;
@@ -1053,6 +1077,9 @@ class _EnvelopesScreenState extends State<EnvelopesScreen> {
                     TextField(
                       controller: targetCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        CurrencyInputFormatter(currency: currency),
+                      ],
                       decoration: InputDecoration(
                         labelText: 'Monthly Target',
                         prefixText: '$currency ',

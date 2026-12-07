@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/theme/frosted_scaffold.dart';
+import '../../../core/widgets/collapsible_section.dart';
+import '../../../core/widgets/luminous_card.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/sync/google_drive_service.dart';
 import '../../../core/security/clipboard_sanitizer.dart';
@@ -67,16 +69,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           body: ListView(
             padding: EdgeInsets.fromLTRB(
               tokens.space4,
+              tokens.space3,
               tokens.space4,
-              tokens.space4,
-              MediaQuery.paddingOf(context).bottom + 112,
+              tokens.space6,
             ),
             children: [
-              // Active Profile Card (with subtle Hero Glow)
+              // Active Profile Card (Calm Luminous Signature Surface)
               StaggeredEntrance(
                 index: 0,
-                child: Container(
-                  decoration: tokens.heroGlowDecoration(),
+                child: LuminousCard(
+                  isHero: true,
                   padding: EdgeInsets.all(tokens.space4),
                   child: Row(
                     children: [
@@ -84,12 +86,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: tokens.accentGold.withValues(alpha: 0.15),
+                          color: tokens.accentGold.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(tokens.radiusSm),
-                          border: Border.all(color: tokens.accentGold.withValues(alpha: 0.4)),
                         ),
                         child: Center(
-                          child: Icon(Icons.person_outline, color: tokens.accentChampagne, size: 24),
+                          child: Icon(Icons.person_outline, color: tokens.accentChampagne, size: 22),
                         ),
                       ),
                       SizedBox(width: tokens.space4),
@@ -108,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                             ),
                             Text(
-                              'Base Currency: ${repo.baseCurrency} • Encrypted Vault',
+                              'Base Currency: ${repo.baseCurrency} · Encrypted Vault',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
@@ -117,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      OutlinedButton(
+                      FilledButton.tonal(
                         onPressed: () {
                           showModalBottomSheet(
                             context: context,
@@ -128,7 +129,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           );
                         },
-                        style: OutlinedButton.styleFrom(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: tokens.bgSurfaceElevated,
+                          foregroundColor: tokens.textPrimary,
                           padding: EdgeInsets.symmetric(horizontal: tokens.space3),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(tokens.radiusPill),
@@ -143,89 +146,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: tokens.space5),
+              SizedBox(height: tokens.space4),
 
               // Section 0: Appearance & Theme Studio
               StaggeredEntrance(
                 index: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionHeader('APPEARANCE & THEME', tokens.textSecondary),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: tokens.bgSurface,
-                        borderRadius: BorderRadius.circular(tokens.radiusMd),
-                        border: Border.all(color: tokens.borderHairline),
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(tokens.radiusMd),
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          leading: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: activePreset.accentColor.withValues(alpha: 0.18),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: activePreset.accentColor, width: 1.5),
-                            ),
-                            child: Icon(Icons.palette_rounded, color: activePreset.accentColor, size: 18),
+                child: CollapsibleSection(
+                  storageKey: 'settings_appearance',
+                  title: 'APPEARANCE & THEME',
+                  collapsedSummary: activePreset.name,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      border: Border.all(color: tokens.borderSubtle),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        leading: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: activePreset.accentColor.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
                           ),
-                          title: Text(
-                            'Theme & Colors',
-                            style: GoogleFonts.mukta(
-                              color: tokens.textPrimary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          subtitle: Text(
-                            '${activePreset.name} • Tap to pick presets or custom colors',
-                            style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
-                          ),
-                          trailing: Icon(Icons.chevron_right, color: tokens.textTertiary),
-                          onTap: () {
-                            showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (ctx) => const ThemeCustomizerSheet(),
-                            );
-                          },
+                          child: Icon(Icons.palette_rounded, color: activePreset.accentColor, size: 18),
                         ),
+                        title: Text(
+                          'Theme & Colors',
+                          style: GoogleFonts.mukta(
+                            color: tokens.textPrimary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${activePreset.name} · Tap to pick presets or custom colors',
+                          style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 12),
+                        ),
+                        trailing: Icon(Icons.chevron_right, color: tokens.textTertiary),
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (ctx) => const ThemeCustomizerSheet(),
+                          );
+                        },
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              SizedBox(height: tokens.space5),
+              SizedBox(height: tokens.space4),
 
               // Section 1: Google Drive Sync & CRDTs
               StaggeredEntrance(
-                index: 1,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionHeader('CLOUD BACKUP & CRDT SYNC', tokens.textSecondary),
-                    ListenableBuilder(
-                      listenable: GoogleDriveService.instance,
-                      builder: (context, _) {
-                        final drive = GoogleDriveService.instance;
-                        final isSyncing = drive.status == SyncStatus.syncing;
+                index: 2,
+                child: CollapsibleSection(
+                  storageKey: 'settings_cloud',
+                  title: 'CLOUD BACKUP & SYNC',
+                  child: ListenableBuilder(
+                    listenable: GoogleDriveService.instance,
+                    builder: (context, _) {
+                      final drive = GoogleDriveService.instance;
+                      final isSyncing = drive.status == SyncStatus.syncing;
 
-                        return Container(
-                          decoration: BoxDecoration(
-                            color: tokens.bgSurface,
-                            borderRadius: BorderRadius.circular(tokens.radiusMd),
-                            border: Border.all(color: tokens.borderHairline),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: BorderRadius.circular(tokens.radiusMd),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(
-                              children: [
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: tokens.bgSurface,
+                          borderRadius: BorderRadius.circular(tokens.radiusMd),
+                          border: Border.all(color: tokens.borderSubtle),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(tokens.radiusMd),
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            children: [
                               ListTile(
                                 leading: Icon(
                                   drive.isCloudConfigured && drive.isConnected
@@ -296,29 +296,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 onTap: () => _showCrdtInspectorSheet(context),
                               ),
                             ],
-                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
-              SizedBox(height: tokens.space5),
+              SizedBox(height: tokens.space4),
 
               // Section 2: Vault Security
               StaggeredEntrance(
-                index: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionHeader('VAULT SECURITY & RECOVERY', tokens.textSecondary),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: tokens.bgSurface,
-                        borderRadius: BorderRadius.circular(tokens.radiusMd),
-                        border: Border.all(color: tokens.borderHairline),
-                      ),
+                index: 3,
+                child: CollapsibleSection(
+                  storageKey: 'settings_security',
+                  title: 'VAULT SECURITY & RECOVERY',
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      border: Border.all(color: tokens.borderSubtle),
+                    ),
                       child: Material(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(tokens.radiusMd),
@@ -420,24 +418,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              SizedBox(height: tokens.space5),
+              SizedBox(height: tokens.space4),
 
               // Section 3: Data Export & Portability
               StaggeredEntrance(
-                index: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionHeader('DATA PORTABILITY', tokens.textSecondary),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: tokens.bgSurface,
-                        borderRadius: BorderRadius.circular(tokens.radiusMd),
-                        border: Border.all(color: tokens.borderHairline),
-                      ),
+                index: 4,
+                child: CollapsibleSection(
+                  storageKey: 'settings_data',
+                  title: 'DATA & FINANCIAL TOOLS',
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      border: Border.all(color: tokens.borderSubtle),
+                    ),
                       child: Material(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(tokens.radiusMd),
@@ -583,24 +579,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              SizedBox(height: tokens.space5),
+              SizedBox(height: tokens.space4),
 
               // Section 4: Danger Zone (Delete Account / Vault)
               StaggeredEntrance(
-                index: 4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSectionHeader('DANGER ZONE', tokens.statusExpense),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: tokens.bgSurface,
-                        borderRadius: BorderRadius.circular(tokens.radiusMd),
-                        border: Border.all(color: tokens.statusExpense.withValues(alpha: 0.35)),
-                      ),
+                index: 5,
+                child: CollapsibleSection(
+                  storageKey: 'settings_danger',
+                  title: 'DANGER ZONE',
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurface,
+                      borderRadius: BorderRadius.circular(tokens.radiusMd),
+                      border: Border.all(color: tokens.statusExpense.withValues(alpha: 0.30)),
+                    ),
                       child: Material(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(tokens.radiusMd),
@@ -652,9 +646,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
               SizedBox(height: tokens.space6),
 
               // App Info & Compliance Footer
@@ -680,26 +673,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: tokens.space8),
+              SizedBox(height: tokens.space4),
             ],
           ),
         );
       },
-    );
-  }
-
-  Widget _buildSectionHeader(String title, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        title,
-        style: GoogleFonts.spaceGrotesk(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.0,
-        ),
-      ),
     );
   }
 
@@ -839,7 +817,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               decoration: BoxDecoration(
                                 color: tokens.bgSurfaceElevated,
                                 borderRadius: BorderRadius.circular(tokens.radiusSm),
-                                border: Border.all(color: tokens.borderHairline),
+                                border: Border.all(color: tokens.borderSubtle),
                               ),
                               child: Row(
                                 children: [
@@ -852,7 +830,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     ),
                                     child: Text(
                                       'L#$clock',
-                                      style: GoogleFonts.jetBrainsMono(
+                                      style: tokens.numericStyle(
                                         color: tokens.statusIncome,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w800,
@@ -920,7 +898,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         trailing: Text(
                           '${log.timestamp.hour}:${log.timestamp.minute.toString().padLeft(2, '0')}',
-                          style: GoogleFonts.jetBrainsMono(fontSize: 11, color: tokens.textTertiary),
+                          style: tokens.numericStyle(fontSize: 11, color: tokens.textTertiary),
                         ),
                       );
                     }),
@@ -1019,14 +997,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             decoration: BoxDecoration(
                               color: tokens.bgSurface,
                               borderRadius: BorderRadius.circular(tokens.radiusSm),
-                              border: Border.all(color: tokens.borderHairline),
+                              border: Border.all(color: tokens.borderSubtle),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   '$idx. ',
-                                  style: GoogleFonts.jetBrainsMono(
+                                  style: tokens.numericStyle(
                                     color: tokens.accentGold,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
@@ -1034,7 +1012,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 Text(
                                   word,
-                                  style: GoogleFonts.jetBrainsMono(
+                                  style: tokens.numericStyle(
                                     color: tokens.textPrimary,
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,

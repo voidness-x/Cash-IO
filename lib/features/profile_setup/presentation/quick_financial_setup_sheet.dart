@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/storage/vault_repository.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 
 /// Friendly modal sheet allowing both newly onboarded and existing upgraded users
@@ -34,12 +35,11 @@ class _QuickFinancialSetupSheetState extends State<QuickFinancialSetupSheet> {
     return '+$amount';
   }
 
-  void _addToController(TextEditingController ctrl, int increment) {
+  void _addToController(TextEditingController ctrl, int increment, String currency) {
     HapticFeedback.selectionClick();
-    final raw = ctrl.text.replaceAll(',', '').trim();
-    final current = double.tryParse(raw) ?? 0;
+    final current = CurrencyUtils.parseToDouble(ctrl.text);
     final next = current + increment;
-    ctrl.text = next % 1 == 0 ? next.toInt().toString() : next.toStringAsFixed(2);
+    ctrl.text = CurrencyUtils.formatInputAmount(next, currency: currency);
     ctrl.selection = TextSelection.fromPosition(TextPosition(offset: ctrl.text.length));
     setState(() {});
   }
@@ -91,7 +91,7 @@ class _QuickFinancialSetupSheetState extends State<QuickFinancialSetupSheet> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: tokens.borderHairline),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       padding: EdgeInsets.only(
         left: tokens.space5,
@@ -172,7 +172,10 @@ class _QuickFinancialSetupSheetState extends State<QuickFinancialSetupSheet> {
             TextField(
               controller: _cashCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
+              inputFormatters: [
+                CurrencyInputFormatter(currency: currency),
+              ],
+              style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 prefixText: '$currency ',
                 hintText: '0',
@@ -187,12 +190,12 @@ class _QuickFinancialSetupSheetState extends State<QuickFinancialSetupSheet> {
                 return ActionChip(
                   label: Text(
                     _formatQuickChip(amt, currency),
-                    style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w700, color: tokens.accent),
+                    style: tokens.numericStyle(fontSize: 11, fontWeight: FontWeight.w700, color: tokens.accent),
                   ),
                   backgroundColor: tokens.bgSurfaceElevated,
-                  side: BorderSide(color: tokens.borderHairline),
+                  side: BorderSide(color: tokens.borderSubtle),
                   visualDensity: VisualDensity.compact,
-                  onPressed: () => _addToController(_cashCtrl, amt),
+                  onPressed: () => _addToController(_cashCtrl, amt, currency),
                 );
               }).toList(),
             ),
@@ -212,7 +215,10 @@ class _QuickFinancialSetupSheetState extends State<QuickFinancialSetupSheet> {
             TextField(
               controller: _bankCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
+              inputFormatters: [
+                CurrencyInputFormatter(currency: currency),
+              ],
+              style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 prefixText: '$currency ',
                 hintText: '0',
@@ -235,10 +241,13 @@ class _QuickFinancialSetupSheetState extends State<QuickFinancialSetupSheet> {
             TextField(
               controller: _goalTargetCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
+              inputFormatters: [
+                CurrencyInputFormatter(currency: currency),
+              ],
+              style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 prefixText: '$currency ',
-                hintText: currency == 'IQD' ? 'e.g. 1500000' : 'e.g. 1500',
+                hintText: currency == 'IQD' ? 'e.g. 1,500,000' : 'e.g. 1,500',
                 prefixIcon: const Icon(Icons.shield_outlined, size: 20),
               ),
             ),
@@ -249,7 +258,7 @@ class _QuickFinancialSetupSheetState extends State<QuickFinancialSetupSheet> {
               decoration: BoxDecoration(
                 color: tokens.bgSurfaceElevated,
                 borderRadius: BorderRadius.circular(tokens.radiusSm),
-                border: Border.all(color: tokens.borderHairline),
+                border: Border.all(color: tokens.borderSubtle),
               ),
               child: Material(
                 color: Colors.transparent,

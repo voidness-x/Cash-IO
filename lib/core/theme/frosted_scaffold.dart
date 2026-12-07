@@ -20,7 +20,7 @@ class FrostedScaffold extends StatefulWidget {
     this.floatingActionButton,
     this.bottomNavigationBar,
     this.blurSigma = 16.0,
-    this.overlayOpacity = 0.84,
+    this.overlayOpacity = 0.86,
   });
 
   @override
@@ -34,11 +34,21 @@ class _FrostedScaffoldState extends State<FrostedScaffold>
   @override
   void initState() {
     super.initState();
-    // Ultra-slow, smooth organic loop (24 seconds)
+    // Ultra-slow, calm organic drift (38 seconds)
     _glowController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 24),
-    )..repeat();
+      duration: const Duration(seconds: 38),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      if (_glowController.isAnimating) _glowController.stop();
+    } else if (!_glowController.isAnimating) {
+      _glowController.repeat();
+    }
   }
 
   @override
@@ -69,7 +79,7 @@ class _FrostedScaffoldState extends State<FrostedScaffold>
                 end: Alignment.bottomRight,
                 colors: [
                   tokens.bgPrimary,
-                  Color.alphaBlend(tokens.accentGold.withValues(alpha: isDark ? 0.08 : 0.05), tokens.bgPrimary),
+                  Color.alphaBlend(tokens.accentGold.withValues(alpha: isDark ? 0.05 : 0.03), tokens.bgPrimary),
                   tokens.bgPrimary,
                 ],
               ),
@@ -138,7 +148,7 @@ class _TripleGlowPainter extends CustomPainter {
     final orb1Paint = Paint()
       ..shader = RadialGradient(
         colors: [
-          primaryAccent.withValues(alpha: isDark ? 0.22 : 0.12),
+          primaryAccent.withValues(alpha: isDark ? 0.12 : 0.06),
           Colors.transparent,
         ],
       ).createShader(Rect.fromCircle(center: Offset(orb1X, orb1Y), radius: orb1Radius));
@@ -151,7 +161,7 @@ class _TripleGlowPainter extends CustomPainter {
     final orb2Paint = Paint()
       ..shader = RadialGradient(
         colors: [
-          secondaryAccent.withValues(alpha: isDark ? 0.18 : 0.10),
+          secondaryAccent.withValues(alpha: isDark ? 0.09 : 0.05),
           Colors.transparent,
         ],
       ).createShader(Rect.fromCircle(center: Offset(orb2X, orb2Y), radius: orb2Radius));
@@ -164,7 +174,7 @@ class _TripleGlowPainter extends CustomPainter {
     final orb3Paint = Paint()
       ..shader = RadialGradient(
         colors: [
-          primaryAccent.withValues(alpha: isDark ? 0.14 : 0.08),
+          primaryAccent.withValues(alpha: isDark ? 0.07 : 0.04),
           Colors.transparent,
         ],
       ).createShader(Rect.fromCircle(center: Offset(orb3X, orb3Y), radius: orb3Radius));

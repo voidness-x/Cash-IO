@@ -5,6 +5,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/utils/cashio_icons.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 
 /// Modal sheet to create or edit a Wish-List Item / Savings Goal Vault
@@ -39,8 +40,9 @@ class _CreateSavingsGoalSheetState extends State<CreateSavingsGoalSheet> {
     final existing = widget.existingGoal;
     if (existing != null) {
       _nameCtrl.text = existing.name;
-      _targetCtrl.text = (existing.targetAmountCents / 100.0).toStringAsFixed(
-        widget.baseCurrency == 'IQD' ? 0 : 2,
+      _targetCtrl.text = CurrencyUtils.formatInputAmount(
+        existing.targetAmountCents / 100.0,
+        currency: widget.baseCurrency,
       );
       _noteCtrl.text = existing.note ?? '';
       _isLocked = existing.isLocked;
@@ -183,6 +185,9 @@ class _CreateSavingsGoalSheetState extends State<CreateSavingsGoalSheet> {
             TextField(
               controller: _targetCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                CurrencyInputFormatter(currency: widget.baseCurrency),
+              ],
               decoration: InputDecoration(
                 labelText: 'Target Price / Amount',
                 prefixText: '${widget.baseCurrency} ',
@@ -195,6 +200,9 @@ class _CreateSavingsGoalSheetState extends State<CreateSavingsGoalSheet> {
               TextField(
                 controller: _initialDepositCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  CurrencyInputFormatter(currency: widget.baseCurrency),
+                ],
                 decoration: InputDecoration(
                   labelText: 'Already Saved (Optional)',
                   prefixText: '${widget.baseCurrency} ',
@@ -410,6 +418,9 @@ class _DepositToGoalSheetState extends State<DepositToGoalSheet> {
           TextField(
             controller: _amountCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              CurrencyInputFormatter(currency: widget.baseCurrency),
+            ],
             autofocus: true,
             decoration: InputDecoration(
               labelText: 'Amount to Save',
@@ -423,10 +434,13 @@ class _DepositToGoalSheetState extends State<DepositToGoalSheet> {
             runSpacing: 6,
             children: quickIncrements.map((inc) {
               return ActionChip(
-                label: Text('+$inc'),
+                label: Text('+${CurrencyUtils.formatInputAmount(inc.toDouble(), currency: widget.baseCurrency)}'),
                 onPressed: () {
-                  final cur = double.tryParse(_amountCtrl.text.trim()) ?? 0;
-                  _amountCtrl.text = (cur + inc).toStringAsFixed(0);
+                  final cur = CurrencyUtils.parseToDouble(_amountCtrl.text);
+                  _amountCtrl.text = CurrencyUtils.formatInputAmount(
+                    cur + inc,
+                    currency: widget.baseCurrency,
+                  );
                 },
               );
             }).toList(),

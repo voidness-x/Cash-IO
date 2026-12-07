@@ -6,6 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/media/receipt_vault_service.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 
 class RecordTransactionSheet extends StatefulWidget {
@@ -235,7 +236,7 @@ class _RecordTransactionSheetState extends State<RecordTransactionSheet> {
               decoration: BoxDecoration(
                 color: tokens.bgSurfaceElevated,
                 borderRadius: BorderRadius.circular(tokens.radiusMd),
-                border: Border.all(color: tokens.borderHairline),
+                border: Border.all(color: tokens.borderSubtle),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,14 +255,17 @@ class _RecordTransactionSheetState extends State<RecordTransactionSheet> {
                     controller: _amountController,
                     onChanged: (_) => setState(() {}),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: GoogleFonts.jetBrainsMono(
+                    inputFormatters: [
+                      CurrencyInputFormatter(currency: currency),
+                    ],
+                    style: tokens.numericStyle(
                       color: tokens.textPrimary,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                     ),
                     decoration: InputDecoration(
                       prefixText: '$currency ',
-                      prefixStyle: GoogleFonts.jetBrainsMono(
+                      prefixStyle: tokens.numericStyle(
                         color: tokens.accentGold,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
@@ -269,8 +273,8 @@ class _RecordTransactionSheetState extends State<RecordTransactionSheet> {
                       border: InputBorder.none,
                       filled: false,
                       contentPadding: EdgeInsets.zero,
-                      hintText: '0.00',
-                      hintStyle: GoogleFonts.jetBrainsMono(
+                      hintText: '0',
+                      hintStyle: tokens.numericStyle(
                         color: tokens.textTertiary,
                         fontSize: 28,
                       ),
@@ -438,7 +442,10 @@ class _RecordTransactionSheetState extends State<RecordTransactionSheet> {
                         child: TextField(
                           controller: _splitItems[idx]['amount'] as TextEditingController?,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          style: GoogleFonts.jetBrainsMono(fontSize: 13),
+                          inputFormatters: [
+                            CurrencyInputFormatter(currency: currency),
+                          ],
+                          style: tokens.numericStyle(fontSize: 13),
                           decoration: InputDecoration(
                             prefixText: '$currency ',
                             labelText: 'Amount',

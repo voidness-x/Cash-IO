@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../receipts/presentation/receipt_viewer_dialog.dart';
 
@@ -36,8 +37,9 @@ class _TransactionDetailSheetState extends State<TransactionDetailSheet> {
     super.initState();
     _descCtrl = TextEditingController(text: widget.transaction.description);
     _amountCtrl = TextEditingController(
-      text: (widget.transaction.totalCents / 100.0).toStringAsFixed(
-        widget.baseCurrency == 'IQD' ? 0 : 2,
+      text: CurrencyUtils.formatInputAmount(
+        widget.transaction.totalCents / 100.0,
+        currency: widget.baseCurrency,
       ),
     );
     _noteCtrl = TextEditingController(text: widget.transaction.note ?? '');
@@ -280,7 +282,7 @@ class _TransactionDetailSheetState extends State<TransactionDetailSheet> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         CurrencyUtils.format(tx.totalCents, currency: widget.baseCurrency),
-                        style: GoogleFonts.jetBrainsMono(
+                        style: tokens.numericStyle(
                           color: tokens.accentGold,
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
@@ -333,7 +335,7 @@ class _TransactionDetailSheetState extends State<TransactionDetailSheet> {
                       const SizedBox(width: 8),
                       Text(
                         '${isPositive ? '+' : '-'}${CurrencyUtils.format(p.amountCents.abs(), currency: widget.baseCurrency)}',
-                        style: GoogleFonts.jetBrainsMono(
+                        style: tokens.numericStyle(
                           color: isPositive ? tokens.statusIncome : tokens.statusExpense,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -414,6 +416,9 @@ class _TransactionDetailSheetState extends State<TransactionDetailSheet> {
               TextField(
                 controller: _amountCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  CurrencyInputFormatter(currency: widget.baseCurrency),
+                ],
                 decoration: InputDecoration(
                   labelText: 'Amount',
                   prefixText: '${widget.baseCurrency} ',
@@ -437,7 +442,7 @@ class _TransactionDetailSheetState extends State<TransactionDetailSheet> {
                   decoration: BoxDecoration(
                     color: tokens.bgSurfaceElevated,
                     borderRadius: BorderRadius.circular(tokens.radiusSm),
-                    border: Border.all(color: tokens.borderHairline),
+                    border: Border.all(color: tokens.borderSubtle),
                   ),
                   child: Row(
                     children: [

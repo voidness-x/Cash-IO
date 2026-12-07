@@ -165,7 +165,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('SavingsGoalsDeck maintains clean gap between empty goals card and Spare-Change Round-Ups',
+    testWidgets('SavingsGoalsDeck hides Spare-Change Round-Ups when empty and maintains clean gap when active goals exist',
         (tester) async {
       final repo = VaultRepository.instance;
       await tester.runAsync(() async {
@@ -185,12 +185,28 @@ void main() {
       );
       await tester.pump();
 
-      final emptyRect = tester.getRect(find.byKey(const ValueKey('savings_empty_card')));
+      expect(find.byKey(const ValueKey('savings_empty_card')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('savings_roundups_card')),
+        findsNothing,
+        reason: 'Round-ups promo card should stay hidden when no savings goals exist',
+      );
+
+      await tester.runAsync(() async {
+        await repo.addSavingsGoal(
+          name: 'Emergency Cushion',
+          targetAmountCents: 10000000,
+          targetDate: DateTime.now().add(const Duration(days: 90)),
+        );
+      });
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final summaryRect = tester.getRect(find.byKey(const ValueKey('wishlist_summary_banner')));
       final roundupsRect = tester.getRect(find.byKey(const ValueKey('savings_roundups_card')));
       expect(
-        roundupsRect.top - emptyRect.bottom,
+        roundupsRect.top - summaryRect.bottom,
         greaterThanOrEqualTo(12.0),
-        reason: 'Spare-Change Round-Ups card must never touch the empty Savings Goals card above it',
+        reason: 'Round-Ups card must have clean spacing below goals',
       );
     });
 
@@ -379,7 +395,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 600));
 
-      // Side-by-side Cashew Income & Spent summary cards
+      // Side-by-side unified Income & Spent summary without decorative bars
       final incomeFinder = find.byKey(const ValueKey('cashew_income_card'));
       final spentFinder = find.byKey(const ValueKey('cashew_spent_card'));
       expect(incomeFinder, findsOneWidget);
@@ -389,10 +405,10 @@ void main() {
       expect(
         (incomeRect.top - spentRect.top).abs(),
         lessThanOrEqualTo(2.0),
-        reason: 'Income and Spent summary cards must sit side-by-side in one calm row',
+        reason: 'Income and Spent summaries must sit side-by-side in one calm card',
       );
-      expect(find.descendant(of: incomeFinder, matching: find.byType(AnimatedMoneyBar)), findsOneWidget);
-      expect(find.descendant(of: spentFinder, matching: find.byType(AnimatedMoneyBar)), findsOneWidget);
+      expect(find.descendant(of: incomeFinder, matching: find.byType(AnimatedMoneyBar)), findsNothing);
+      expect(find.descendant(of: spentFinder, matching: find.byType(AnimatedMoneyBar)), findsNothing);
 
       // Horizontal Monthly Budgets strip directly on Dashboard
       final budgetsStrip = find.byKey(const ValueKey('cashew_budgets_strip'));

@@ -168,7 +168,7 @@ class _UpdateReceiverSheetState extends State<UpdateReceiverSheet> {
               ),
               child: Text(
                 'SHA-256: ${snapshot.checksumSha256.substring(0, 20)}...',
-                style: GoogleFonts.jetBrainsMono(color: tokens.textTertiary, fontSize: 10),
+                style: tokens.numericStyle(color: tokens.textTertiary, fontSize: 10),
               ),
             ),
           ],
@@ -215,7 +215,7 @@ class _UpdateReceiverSheetState extends State<UpdateReceiverSheet> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: tokens.borderHairline),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -283,7 +283,7 @@ class _UpdateReceiverSheetState extends State<UpdateReceiverSheet> {
               decoration: BoxDecoration(
                 color: tokens.bgCanvas,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: tokens.borderHairline),
+                border: Border.all(color: tokens.borderSubtle),
               ),
               child: Row(
                 children: [
@@ -306,7 +306,7 @@ class _UpdateReceiverSheetState extends State<UpdateReceiverSheet> {
                           'v${_service.currentVersion} (Build ${_service.currentBuild})${_service.installedPatchNumber != null ? ' • Patch #${_service.installedPatchNumber}' : ''}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.jetBrainsMono(
+                          style: tokens.numericStyle(
                             color: tokens.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -594,7 +594,7 @@ class _UpdateReceiverSheetState extends State<UpdateReceiverSheet> {
                 decoration: BoxDecoration(
                   color: tokens.bgCanvas,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: tokens.borderHairline),
+                  border: Border.all(color: tokens.borderSubtle),
                 ),
                 child: Center(
                   child: Text(
@@ -612,7 +612,7 @@ class _UpdateReceiverSheetState extends State<UpdateReceiverSheet> {
                   decoration: BoxDecoration(
                     color: tokens.bgCanvas,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: tokens.borderHairline),
+                    border: Border.all(color: tokens.borderSubtle),
                   ),
                   child: Row(
                     children: [

@@ -149,17 +149,17 @@ class FinancialAdvisoryService {
     }
 
     FiftyThirtyTwentyStatus status = FiftyThirtyTwentyStatus.balanced;
-    String message = 'Your cashflow aligns closely with the recommended 50/30/20 benchmark.';
+    String message = 'Your spending and savings are well balanced around the 50/30/20 rule.';
 
     if (needsRatio > 0.60) {
       status = FiftyThirtyTwentyStatus.needsHeavy;
-      message = 'Essential expenses consume ${(needsRatio * 100).toStringAsFixed(0)}% of inflows (ideal <= 50%). Consider trimming fixed overhead.';
+      message = 'Essentials made up ${(needsRatio * 100).toStringAsFixed(0)}% of your income (aim for 50% or less). Reviewing fixed bills could free up room.';
     } else if (wantsRatio > 0.35) {
       status = FiftyThirtyTwentyStatus.wantsHeavy;
-      message = 'Discretionary spending reaches ${(wantsRatio * 100).toStringAsFixed(0)}% of inflows (ideal <= 30%). Reallocating to savings will accelerate runway.';
+      message = 'You spent ${(wantsRatio * 100).toStringAsFixed(0)}% on Wants this month (aim for 30% or less). Shifting a little to savings helps your cushion grow faster.';
     } else if (savingsRatio < 0.10) {
       status = FiftyThirtyTwentyStatus.savingsDeficit;
-      message = 'Savings margin is under 10%. Build an automated round-up or dedicated goal vault to fortify reserves.';
+      message = 'Savings margin is under 10%. Setting aside a small recurring goal helps build a steady cushion.';
     }
 
     return FiftyThirtyTwentyResult(
@@ -186,16 +186,16 @@ class FinancialAdvisoryService {
 
     if (runwayMonths < 1.0) {
       tier = RunwayTier.critical;
-      message = 'Liquid assets cover less than 1 month of expenses (${runwayMonths.toStringAsFixed(1)} mo). Prioritize an emergency fund goal immediately.';
+      message = 'Your current balance covers less than 1 month of spending (${runwayMonths.toStringAsFixed(1)} mo). Try starting an emergency savings goal.';
     } else if (runwayMonths < 3.0) {
       tier = RunwayTier.building;
-      message = 'Runway covers ${runwayMonths.toStringAsFixed(1)} months. Aim to accumulate a 3-month baseline to withstand income shocks.';
+      message = 'Your balance covers ${runwayMonths.toStringAsFixed(1)} months of spending. Aiming for 3 months gives you a comfortable safety cushion.';
     } else if (runwayMonths < 6.0) {
       tier = RunwayTier.healthy;
-      message = 'Healthy liquidity buffer of ${runwayMonths.toStringAsFixed(1)} months of expenses. You meet standard institutional personal safety metrics.';
+      message = 'You have a healthy ${runwayMonths.toStringAsFixed(1)}-month safety cushion covering your regular expenses.';
     } else {
       tier = RunwayTier.fortified;
-      message = 'Exceptional runway buffer of ${runwayMonths.toStringAsFixed(1)} months. You have substantial capital insulation.';
+      message = 'Strong safety cushion: your savings cover ${runwayMonths.toStringAsFixed(1)} months of expenses.';
     }
 
     return RunwayAdequacyResult(
@@ -270,7 +270,7 @@ class FinancialAdvisoryService {
     if (runway.tier == RunwayTier.critical) {
       suggestions.add(FinancialSuggestion(
         id: 'sug_emergency_fund',
-        title: 'Emergency Cushion Alert',
+        title: 'Low Safety Cushion',
         description: runway.message,
         icon: Icons.shield_outlined,
         severity: SuggestionSeverity.critical,
@@ -284,7 +284,7 @@ class FinancialAdvisoryService {
     if (rule.status == FiftyThirtyTwentyStatus.wantsHeavy) {
       suggestions.add(FinancialSuggestion(
         id: 'sug_wants_heavy',
-        title: 'Discretionary Outflow Alert',
+        title: 'High Spending on Wants',
         description: rule.message,
         icon: Icons.trending_up_rounded,
         severity: SuggestionSeverity.warning,
@@ -294,7 +294,7 @@ class FinancialAdvisoryService {
     } else if (rule.status == FiftyThirtyTwentyStatus.savingsDeficit) {
       suggestions.add(FinancialSuggestion(
         id: 'sug_savings_deficit',
-        title: 'Accelerate Savings Margin',
+        title: 'Boost Monthly Savings',
         description: rule.message,
         icon: Icons.savings_outlined,
         severity: SuggestionSeverity.tip,
@@ -307,8 +307,8 @@ class FinancialAdvisoryService {
     if (detectVelocitySpike(repo)) {
       suggestions.add(const FinancialSuggestion(
         id: 'sug_velocity_spike',
-        title: 'Unusual Spending Velocity Detected',
-        description: 'Spending over the past 7 days is 30% above your 30-day baseline. Consider pacing non-essential purchases.',
+        title: 'Faster Spending This Week',
+        description: 'Your spending over the last 7 days is 30% higher than your usual pace.',
         icon: Icons.speed_rounded,
         severity: SuggestionSeverity.warning,
       ));
@@ -320,8 +320,8 @@ class FinancialAdvisoryService {
       final leakNames = leaks.map((e) => e.name).take(2).join(', ');
       suggestions.add(FinancialSuggestion(
         id: 'sug_budget_leaks',
-        title: 'Envelope Exhaustion Alert',
-        description: 'Budget envelopes ($leakNames) are near depletion early in the cycle. Use "Move Budget" to balance categories.',
+        title: 'Budget Almost Used Up',
+        description: 'Your $leakNames budget is running low early this month. You can move funds between budgets anytime.',
         icon: Icons.warning_amber_rounded,
         severity: SuggestionSeverity.warning,
         actionLabel: 'Move Budget',
@@ -333,8 +333,8 @@ class FinancialAdvisoryService {
     if (runway.tier == RunwayTier.fortified) {
       suggestions.add(FinancialSuggestion(
         id: 'sug_institutional_cushion',
-        title: 'Institutional Solvency Achieved',
-        description: 'With ${runway.runwayMonths.toStringAsFixed(1)} months of expenses secured, your capital is resilient against market shocks.',
+        title: 'Strong Safety Cushion',
+        description: 'You have ${runway.runwayMonths.toStringAsFixed(1)} months of expenses saved—great peace of mind.',
         icon: Icons.verified_user_outlined,
         severity: SuggestionSeverity.info,
       ));
@@ -344,11 +344,11 @@ class FinancialAdvisoryService {
     if (suggestions.isEmpty) {
       suggestions.add(const FinancialSuggestion(
         id: 'sug_roundup_tip',
-        title: 'Spare-Change Round-Up Tip',
-        description: 'Simulate rounding up everyday cash purchases to the nearest integer to systematically fund your savings goals.',
+        title: 'Save Spare Change Automatically',
+        description: 'Use spare-change round-ups on everyday purchases to grow your savings goals effortlessly.',
         icon: Icons.auto_graph_rounded,
         severity: SuggestionSeverity.tip,
-        actionLabel: 'Simulate Round-Ups',
+        actionLabel: 'Open Savings Goals',
         actionRoute: 'savings_goals',
       ));
     }

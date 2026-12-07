@@ -114,8 +114,8 @@ void main() {
 
       expect(dark.bgPrimary, const Color(0xFF22252A));
       expect(dark.accentGold, const Color(0xFF00ABB3));
-      expect(dark.statusIncome, const Color(0xFF00ABB3));
-      expect(dark.statusExpense, const Color(0xFFEF4444));
+      expect(dark.statusIncome, const Color(0xFF34D399));
+      expect(dark.statusExpense, const Color(0xFFF87171));
       expect(dark.radiusSm, 10.0);
       expect(dark.radiusMd, 16.0);
       expect(dark.space4, 16.0);
@@ -126,7 +126,7 @@ void main() {
 
       expect(light.bgPrimary, const Color(0xFFEAEAEA));
       expect(light.bgSurface, const Color(0xFFFFFFFF));
-      expect(light.statusIncome, const Color(0xFF00ABB3));
+      expect(light.statusIncome, const Color(0xFF16A34A));
       expect(light.statusExpense, const Color(0xFFDC2626));
     });
 

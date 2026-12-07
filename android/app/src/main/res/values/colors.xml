@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0B0F17</color>
+    <color name="ic_bg_indigo">#0B0F17</color>
+    <color name="ic_bg_teal">#22252A</color>
+    <color name="ic_bg_emerald">#111916</color>
+    <color name="ic_bg_blue">#0F172A</color>
+    <color name="ic_bg_amber">#1C1917</color>
+    <color name="ic_bg_amethyst">#141122</color>
+    <color name="ic_bg_rose">#1C1217</color>
+    <color name="ic_bg_frost">#0B0F17</color>
 </resources>

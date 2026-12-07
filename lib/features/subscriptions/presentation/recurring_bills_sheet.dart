@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 
 /// Modal sheet for managing recurring income (salary, stipends) and bills/subscriptions
@@ -309,7 +310,7 @@ class _RecurringBillsSheetState extends State<RecurringBillsSheet> {
                                     alignment: Alignment.centerRight,
                                     child: Text(
                                       '$sign${CurrencyUtils.format(item.amountCents, currency: widget.baseCurrency)}',
-                                      style: GoogleFonts.jetBrainsMono(
+                                      style: tokens.numericStyle(
                                         color: accentColor,
                                         fontWeight: FontWeight.w800,
                                         fontSize: 13.5,
@@ -479,6 +480,9 @@ class _RecurringBillsSheetState extends State<RecurringBillsSheet> {
                   TextField(
                     controller: _amountCtrl,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [
+                      CurrencyInputFormatter(currency: widget.baseCurrency),
+                    ],
                     decoration: InputDecoration(
                       labelText: _isExpense ? 'Bill Amount' : 'Income Amount',
                       prefixText: '${widget.baseCurrency} ',

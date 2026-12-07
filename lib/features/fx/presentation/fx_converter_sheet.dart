@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/storage/vault_repository.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 
 /// Multi-currency FX matrix and instant offline converter
@@ -137,7 +138,16 @@ class _FxConverterSheetState extends State<FxConverterSheet> {
                         }).toList(),
                         onChanged: (val) {
                           if (val != null) {
-                            setState(() => _selectedFromCurrency = val);
+                            setState(() {
+                              _selectedFromCurrency = val;
+                              if (_amountCtrl.text.trim().isNotEmpty) {
+                                final parsed = CurrencyUtils.parseToDouble(_amountCtrl.text);
+                                _amountCtrl.text = CurrencyUtils.formatInputAmount(
+                                  parsed,
+                                  currency: val,
+                                );
+                              }
+                            });
                           }
                         },
                       ),
@@ -146,8 +156,11 @@ class _FxConverterSheetState extends State<FxConverterSheet> {
                         child: TextField(
                           controller: _amountCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          inputFormatters: [
+                            CurrencyInputFormatter(currency: _selectedFromCurrency),
+                          ],
                           onChanged: (_) => setState(() {}),
-                          style: GoogleFonts.jetBrainsMono(
+                          style: tokens.numericStyle(
                             color: tokens.textPrimary,
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
@@ -245,7 +258,7 @@ class _FxConverterSheetState extends State<FxConverterSheet> {
                   border: Border.all(
                     color: isSecondary
                         ? tokens.statusIncome.withValues(alpha: 0.4)
-                        : tokens.borderHairline,
+                        : tokens.borderSubtle,
                   ),
                 ),
                 child: Row(
@@ -283,7 +296,7 @@ class _FxConverterSheetState extends State<FxConverterSheet> {
                     ),
                     Text(
                       CurrencyUtils.format(convertedCents, currency: targetCurr),
-                      style: GoogleFonts.jetBrainsMono(
+                      style: tokens.numericStyle(
                         color: isSecondary ? tokens.statusIncome : tokens.textPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
@@ -301,7 +314,7 @@ class _FxConverterSheetState extends State<FxConverterSheet> {
               decoration: BoxDecoration(
                 color: tokens.bgSurfaceElevated,
                 borderRadius: BorderRadius.circular(tokens.radiusSm),
-                border: Border.all(color: tokens.borderHairline),
+                border: Border.all(color: tokens.borderSubtle),
               ),
               child: Row(
                 children: [

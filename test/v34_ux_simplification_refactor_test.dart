@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cash_io/core/storage/vault_repository.dart';
 import 'package:cash_io/core/theme/app_theme.dart';
 import 'package:cash_io/core/utils/currency_utils.dart';
-import 'package:cash_io/core/widgets/animated_money_bar.dart';
 import 'package:cash_io/features/accounts/presentation/accounts_screen.dart';
 import 'package:cash_io/features/dashboard/presentation/dashboard_screen.dart';
 import 'package:cash_io/features/envelopes/presentation/envelopes_screen.dart';
@@ -67,6 +66,8 @@ void main() {
       expect(walletsAppBar.actions, anyOf(isNull, isEmpty));
       expect(find.text('Add Wallet'), findsOneWidget);
       expect(find.text('Move Money'), findsOneWidget);
+      await tester.tap(find.textContaining('Goals ('));
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.scrollUntilVisible(
         find.text('WISH LIST & SAVINGS GOALS'),
         300,
@@ -136,9 +137,10 @@ void main() {
       expect(find.text('Breakdown'), findsNothing);
       expect(find.byIcon(Icons.repeat_rounded), findsNothing);
 
-      // Zero-state Cash & Bank vs Debts bar must render empty (0.0), not ~94% filled
-      final emptyBar = tester.widget<AnimatedMoneyBar>(find.byKey(const ValueKey('hero_zero_ratio_bar')));
-      expect(emptyBar.value, 0.0);
+      // Zero-debt progressive disclosure: hide Net Worth and DEBTS when liabilities == 0
+      expect(find.text('DEBTS'), findsNothing);
+      expect(find.textContaining('Net Worth:'), findsNothing);
+      expect(find.byKey(const ValueKey('hero_zero_ratio_bar')), findsNothing);
 
       // Aligned empty-state copy matching actual "Add" and "Spend" buttons
       await tester.scrollUntilVisible(
@@ -168,7 +170,7 @@ void main() {
   });
 
   group('4. Insights & Forecast: Synced Linear Scrubber, Reduced Borders & Hosted Analytics', () {
-    testWidgets('ForecastScreen uses linear synced axis ticks (+45d/+90d/+135d/+180d), borderless inner readout, and hosts Money Health & Breakdown',
+    testWidgets('ForecastScreen opens on Overview with Spending by Category first, and Forecast tab hosts linear scrubber & compact pills',
         (tester) async {
       final repo = VaultRepository.instance;
       await tester.runAsync(() async {
@@ -184,6 +186,15 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 500));
 
+      // Overview tab opens first with Spending by Category at the top
+      expect(find.text('SPENDING BY CATEGORY'), findsOneWidget);
+      expect(find.text('MONEY HEALTH'), findsOneWidget);
+      expect(find.textContaining('Spend Cash'), findsNothing);
+
+      // Switch to Forecast sub-tab
+      await tester.tap(find.byKey(const ValueKey('insights_tab_forecast')));
+      await tester.pump(const Duration(milliseconds: 500));
+
       // Default 50% scrubber matches linear +90d center tick and +90 DAYS header
       expect(find.text('PROJECTION: +90 DAYS'), findsOneWidget);
       expect(find.text('+45d'), findsOneWidget);
@@ -194,29 +205,11 @@ void main() {
       final projBox = tester.widget<Container>(find.byKey(const ValueKey('forecast_projection_box')));
       expect((projBox.decoration as BoxDecoration).border, isNull);
 
-      // Tapping 30 Days milestone updates single source of truth to +30 DAYS
-      await tester.scrollUntilVisible(
-        find.text('30 Days'),
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('30 Days'));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.scrollUntilVisible(
-        find.text('PROJECTION: +30 DAYS'),
-        -250,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // Tapping compact 30d pill updates single source of truth to +30 DAYS
+      await tester.ensureVisible(find.byKey(const ValueKey('forecast_pill_30d')));
+      await tester.tap(find.byKey(const ValueKey('forecast_pill_30d')));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('PROJECTION: +30 DAYS'), findsOneWidget);
-
-      // Insights tab now hosts Money Health & Spending Breakdown with aligned "Spend" microcopy
-      await tester.scrollUntilVisible(
-        find.text('SPENDING BY CATEGORY'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('SPENDING BY CATEGORY'), findsOneWidget);
-      expect(find.textContaining('Spend Cash'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 6));

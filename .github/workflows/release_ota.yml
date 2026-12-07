@@ -314,10 +314,10 @@ jobs:
               release_date: $rel_date,
               title: $title,
               changelog: [
-                ("Recurring Income & Bills with auto-post schedules + Multiple Wish-List / Savings Goals (" + $commit + ")."),
-                "Edit & Delete individual transactions (atomic double-entry reversal), budgets, and wallets.",
-                "Working 6-Digit Master PIN Change, Forgot-PIN 12-Word Recovery & passphrase-protected .cashio v2 Backup/Restore.",
-                "Custom Lavender Obsidian circle-and-dot app icon across Android, iOS & Web + SQLite v3 persistence."
+                ("Calm & Luminous UI/UX redesign with collapsible sections & centered spinning Home tab (" + $commit + ")."),
+                "Slow, fluid easeOutQuart motion, breathing LuminousCard glow & redesigned First-Time Setup.",
+                "Live thousands-separator commas while typing amounts (IQD, USD, EUR & all supported currencies).",
+                "Dynamic Android launcher icon that automatically matches your selected theme color."
               ],
               sha256_checksum: $apk_sha,
               is_emergency_patch: false,
@@ -360,7 +360,7 @@ jobs:
           - **Android Universal APK (Recommended — All Android 7–16 Phones & Tablets):** \`cashio-${TAG}-android.apk\`
           - **Android Slim 64-bit APK (Fastest Download for Modern Phones):** \`cashio-${TAG}-android-arm64.apk\`
             - Signed with persistent RSA-4096 \`v1 + v2 + v3\` signature schemes (\`targetSdk 34\`, Play-Protect compliant) for clean installation and seamless in-place OTA upgrades.
-            - Includes Recurring Income & Bills (with auto-post), Multiple Wish-List & Savings Goals, Edit/Delete for Transactions, Budgets & Wallets, working 6-Digit Master PIN Change & 12-Word Seed Recovery, passphrase-protected \`.cashio\` v2 Backup/Restore, and the custom Cash-IO circle-and-dot launcher icon.
+            - Includes Calm & Luminous UI redesign with collapsible sections, centered spinning Home navigation, live thousands-separator currency formatting while typing, and dynamic theme-matched Android launcher icons across all 8 presets & custom accent colors.
             - Automatically checks GitHub Releases on app launch/resume, saves a \`.cashio.bak\` emergency vault snapshot, and triggers Android's system updater whenever a newer GitHub Release is published.
           - **iOS (Unsigned Sideloadable Archive for AltStore / SideStore / Sideloadly):** \`cashio-${TAG}-ios-unsigned.ipa\`
           - **Web / PWA Bundle (Persistent IndexedDB + WASM SQLite):** \`cashio-${TAG}-web.zip\`

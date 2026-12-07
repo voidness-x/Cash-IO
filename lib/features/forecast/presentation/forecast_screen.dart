@@ -7,13 +7,14 @@ import '../../../core/theme/frosted_scaffold.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/widgets/animated_money_bar.dart';
+import '../../../core/widgets/collapsible_section.dart';
+import '../../../core/widgets/luminous_card.dart';
 import '../../advisory/presentation/financial_advisory_card.dart';
 import '../../analytics/presentation/category_spending_donut_card.dart';
 import '../../savings/presentation/savings_goal_sheets.dart';
 
-/// Unified Insights & Forecast hub hosting the interactive Future Balance Timeline
-/// (with single-source-of-truth linear scrubber), 30-day Cashflow, Money Health,
-/// and Category Spending Breakdown.
+/// Unified Insights & Forecast hub split into two calm tabs (`Overview` | `Forecast`)
+/// with collapsible sections, clear user-first ordering, and interactive timeline controls.
 class ForecastScreen extends StatefulWidget {
   const ForecastScreen({super.key});
 
@@ -23,8 +24,9 @@ class ForecastScreen extends StatefulWidget {
 
 class _ForecastScreenState extends State<ForecastScreen> {
   static const int _maxTimelineDays = 180;
+  static const List<int> _quickMilestoneDays = [30, 60, 90, 180];
 
-  /// Single source of truth for BOTH the chart scrubber line AND the PROJECTION readout.
+  int _selectedSubTab = 0; // 0 = Overview, 1 = Forecast
   int _selectedDay = 90;
 
   void _setSelectedDayFromLocalX(double localX, double canvasWidth) {
@@ -53,6 +55,7 @@ class _ForecastScreenState extends State<ForecastScreen> {
     final repo = VaultRepository.instance;
     final tokens = context.tokens;
     final currency = repo.baseCurrency;
+    final disableAnim = MediaQuery.disableAnimationsOf(context);
 
     return ListenableBuilder(
       listenable: repo,
@@ -74,20 +77,16 @@ class _ForecastScreenState extends State<ForecastScreen> {
         final runwayDays = dailyBurnCents > 0 && liquidAssetsCents > 0
             ? (liquidAssetsCents / dailyBurnCents).floor()
             : 0;
+        final runwayMonths = runwayDays / 30.0;
 
         // Single-Source-of-Truth Scrubbed Projection
         final scrubberProgress = _selectedDay / _maxTimelineDays;
         final scrubbedDate = DateTime.now().add(Duration(days: _selectedDay));
         final scrubbedBalanceCents = liquidAssetsCents + (netDailyCents * _selectedDay);
 
-        // Milestone Balances
-        final proj30dCents = liquidAssetsCents + (netDailyCents * 30);
-        final proj60dCents = liquidAssetsCents + (netDailyCents * 60);
-        final proj90dCents = liquidAssetsCents + (netDailyCents * 90);
-        final proj180dCents = liquidAssetsCents + (netDailyCents * 180);
-
         final totalFlow30d = pastIncomeCents + pastExpenseCents;
         final incomeRatio30d = totalFlow30d > 0 ? (pastIncomeCents / totalFlow30d) : 0.0;
+        final net30dCents = pastIncomeCents - pastExpenseCents;
 
         return FrostedScaffold(
           appBar: AppBar(
@@ -101,490 +100,90 @@ class _ForecastScreenState extends State<ForecastScreen> {
               ),
             ),
           ),
-          body: ListView(
-            padding: EdgeInsets.fromLTRB(
-              tokens.space4,
-              tokens.space4,
-              tokens.space4,
-              MediaQuery.paddingOf(context).bottom + 112,
-            ),
+          body: Column(
             children: [
-              // 1. Glowing Safety Buffer Hero Deck
-              StaggeredEntrance(
-                index: 0,
+              // Clean Segmented Sub-Tab Switcher (Overview | Forecast)
+              Padding(
+                padding: EdgeInsets.fromLTRB(tokens.space4, tokens.space2, tokens.space4, tokens.space2),
                 child: Container(
-                  decoration: tokens.heroGlowDecoration(
-                    glowColor: netDailyCents >= 0 ? tokens.accentGold : tokens.statusExpense,
-                  ),
-                  padding: EdgeInsets.all(tokens.space5),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.timeline_rounded, size: 16, color: tokens.statusIncome),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'SAFETY BUFFER',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.spaceGrotesk(
-                                color: tokens.textSecondary,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: tokens.statusIncome.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(tokens.radiusPill),
-                            ),
-                            child: Text(
-                              'Local Estimate',
-                              style: GoogleFonts.mukta(
-                                color: tokens.statusIncome,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: tokens.space2),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            '$runwayDays',
-                            style: GoogleFonts.jetBrainsMono(
-                              color: tokens.textPrimary,
-                              fontSize: 38,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          SizedBox(width: tokens.space2),
-                          Expanded(
-                            child: Text(
-                              'Days of Expenses Covered',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.mukta(
-                                color: tokens.textSecondary,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: tokens.space4),
-                      Divider(color: tokens.borderSubtle, height: 1),
-                      SizedBox(height: tokens.space3),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Daily Spending',
-                                  style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11, fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(height: 2),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    '-${CurrencyUtils.formatCompact(dailyBurnCents, currency: currency, showSymbol: true)} / day',
-                                    style: GoogleFonts.jetBrainsMono(
-                                      color: tokens.statusExpense,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(width: 1, height: 28, color: tokens.borderSubtle),
-                          SizedBox(width: tokens.space3),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Daily Net Change',
-                                  style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11, fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(height: 2),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    '${netDailyCents >= 0 ? '+' : ''}${CurrencyUtils.formatCompact(netDailyCents, currency: currency, showSymbol: true)} / day',
-                                    style: GoogleFonts.jetBrainsMono(
-                                      color: netDailyCents >= 0 ? tokens.statusIncome : tokens.statusExpense,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(height: tokens.space4),
-
-              // 2. Interactive Scrubber Chart Card (Single Source of Truth + Linear Axis)
-              StaggeredEntrance(
-                index: 1,
-                child: Container(
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: tokens.bgSurface,
-                    borderRadius: BorderRadius.circular(tokens.radiusMd),
-                    border: Border.all(color: tokens.borderHairline),
+                    borderRadius: BorderRadius.circular(tokens.radiusPill),
+                    border: Border.all(color: tokens.borderSubtle),
                   ),
-                  padding: EdgeInsets.all(tokens.space5),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'FUTURE BALANCE TIMELINE',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.spaceGrotesk(
-                                color: tokens.textSecondary,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Drag to inspect',
-                            style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: tokens.space3),
-
-                      // Live Inspection Readout (borderless elevated surface to avoid border fatigue)
-                      Container(
-                        key: const ValueKey('forecast_projection_box'),
-                        padding: EdgeInsets.symmetric(horizontal: tokens.space4, vertical: tokens.space3),
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurfaceElevated,
-                          borderRadius: BorderRadius.circular(tokens.radiusSm),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'PROJECTION: +$_selectedDay DAYS',
-                                    style: GoogleFonts.spaceGrotesk(
-                                      color: tokens.accentGold,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.8,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_monthName(scrubbedDate.month)} ${scrubbedDate.day}, ${scrubbedDate.year}',
-                                    style: GoogleFonts.mukta(
-                                      color: tokens.textSecondary,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  CurrencyUtils.format(scrubbedBalanceCents, currency: currency),
-                                  style: GoogleFonts.jetBrainsMono(
-                                    color: scrubbedBalanceCents >= 0 ? tokens.statusIncome : tokens.statusExpense,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: tokens.space4),
-
-                      // Interactive Canvas using exact LayoutBuilder width
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final canvasWidth = constraints.maxWidth;
-                          return GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onHorizontalDragUpdate: (details) =>
-                                _setSelectedDayFromLocalX(details.localPosition.dx, canvasWidth),
-                            onTapDown: (details) {
+                      Expanded(
+                        child: _buildSubTabButton(
+                          key: const ValueKey('insights_tab_overview'),
+                          label: 'Overview',
+                          isSelected: _selectedSubTab == 0,
+                          tokens: tokens,
+                          onTap: () {
+                            if (_selectedSubTab != 0) {
                               HapticFeedback.selectionClick();
-                              _setSelectedDayFromLocalX(details.localPosition.dx, canvasWidth);
-                            },
-                            child: SizedBox(
-                              height: 140,
-                              width: double.infinity,
-                              child: CustomPaint(
-                                painter: _InteractiveForecastPainter(
-                                  progress: scrubberProgress,
-                                  liquidAssetsCents: liquidAssetsCents,
-                                  netDailyCents: netDailyCents,
-                                  maxDays: _maxTimelineDays,
-                                  curveColor: tokens.statusIncome,
-                                  scrubberColor: tokens.accentGold,
-                                  gridColor: tokens.borderSubtle,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                              setState(() => _selectedSubTab = 0);
+                            }
+                          },
+                        ),
                       ),
-                      SizedBox(height: tokens.space2),
-
-                      // Strictly Linear Axis Ticks matching 0%, 25%, 50%, 75%, 100% of 180 days
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Today', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
-                          Text('+45d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
-                          Text('+90d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
-                          Text('+135d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
-                          Text('+180d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
-                        ],
+                      Expanded(
+                        child: _buildSubTabButton(
+                          key: const ValueKey('insights_tab_forecast'),
+                          label: 'Forecast',
+                          isSelected: _selectedSubTab == 1,
+                          tokens: tokens,
+                          onTap: () {
+                            if (_selectedSubTab != 1) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _selectedSubTab = 1);
+                            }
+                          },
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              SizedBox(height: tokens.space4),
 
-              // 3. Milestone Runway Cards
-              StaggeredEntrance(
-                index: 2,
-                child: Text(
-                  'UPCOMING MILESTONES',
-                  style: GoogleFonts.spaceGrotesk(
-                    color: tokens.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-              ),
-              SizedBox(height: tokens.space3),
-
-              _buildProjectionCard(
-                days: '30 Days',
-                date: 'Next Month',
-                projectedCents: proj30dCents,
-                currency: currency,
-                tokens: tokens,
-                isSelected: _selectedDay == 30,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedDay = 30);
-                },
-              ),
-              SizedBox(height: tokens.space2),
-              _buildProjectionCard(
-                days: '60 Days',
-                date: '2 Months Out',
-                projectedCents: proj60dCents,
-                currency: currency,
-                tokens: tokens,
-                isSelected: _selectedDay == 60,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedDay = 60);
-                },
-              ),
-              SizedBox(height: tokens.space2),
-              _buildProjectionCard(
-                days: '90 Days',
-                date: 'Quarter End',
-                projectedCents: proj90dCents,
-                currency: currency,
-                tokens: tokens,
-                isSelected: _selectedDay == 90,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedDay = 90);
-                },
-              ),
-              SizedBox(height: tokens.space2),
-              _buildProjectionCard(
-                days: '180 Days',
-                date: '6 Months Out',
-                projectedCents: proj180dCents,
-                currency: currency,
-                tokens: tokens,
-                isSelected: _selectedDay == 180,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedDay = 180);
-                },
-              ),
-              SizedBox(height: tokens.space5),
-
-              // 4. 30-Day Cashflow & Money Health (De-nested from Home)
-              Container(
-                padding: EdgeInsets.all(tokens.space4),
-                decoration: BoxDecoration(
-                  color: tokens.bgSurface,
-                  borderRadius: BorderRadius.circular(tokens.radiusMd),
-                  border: Border.all(color: tokens.borderHairline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '30-DAY CASHFLOW',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.spaceGrotesk(
-                              color: tokens.textSecondary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          pastIncomeCents >= pastExpenseCents ? 'NET SURPLUS' : 'NET DEFICIT',
-                          style: GoogleFonts.mukta(
-                            color: pastIncomeCents >= pastExpenseCents
-                                ? tokens.statusIncome
-                                : tokens.statusExpense,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (totalFlow30d == 0)
-                      AnimatedMoneyBar(
-                        value: 0.0,
-                        height: 7,
-                        fillColor: tokens.statusIncome,
-                        glow: false,
-                      )
-                    else
-                      AnimatedSegmentedMoneyBar(
-                        height: 7,
-                        segments: [
-                          if (pastIncomeCents > 0)
-                            MoneyBarSegment(
-                              weight: pastExpenseCents > 0 ? incomeRatio30d.clamp(0.05, 0.95) : 1.0,
-                              color: tokens.statusIncome,
-                            ),
-                          if (pastExpenseCents > 0)
-                            MoneyBarSegment(
-                              weight: pastIncomeCents > 0 ? (1.0 - incomeRatio30d).clamp(0.05, 0.95) : 1.0,
-                              color: tokens.statusExpense,
-                            ),
-                        ],
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: disableAnim ? Duration.zero : const Duration(milliseconds: 380),
+                  switchInCurve: Curves.easeOutQuart,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) {
+                    if (disableAnim) return child;
+                    return FadeTransition(
+                      opacity: animation,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.98, end: 1.0).animate(animation),
+                        child: child,
                       ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'In: +${CurrencyUtils.formatCompact(pastIncomeCents, currency: currency, showSymbol: true)}',
-                              style: GoogleFonts.jetBrainsMono(
-                                color: tokens.statusIncome,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
+                    );
+                  },
+                  child: _selectedSubTab == 0
+                      ? _buildOverviewTab(
+                          tokens: tokens,
+                          currency: currency,
+                          pastIncomeCents: pastIncomeCents,
+                          pastExpenseCents: pastExpenseCents,
+                          totalFlow30d: totalFlow30d,
+                          incomeRatio30d: incomeRatio30d,
+                          net30dCents: net30dCents,
+                        )
+                      : _buildForecastTab(
+                          tokens: tokens,
+                          currency: currency,
+                          liquidAssetsCents: liquidAssetsCents,
+                          dailyBurnCents: dailyBurnCents,
+                          netDailyCents: netDailyCents,
+                          runwayDays: runwayDays,
+                          runwayMonths: runwayMonths,
+                          scrubberProgress: scrubberProgress,
+                          scrubbedDate: scrubbedDate,
+                          scrubbedBalanceCents: scrubbedBalanceCents,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              'Out: -${CurrencyUtils.formatCompact(pastExpenseCents, currency: currency, showSymbol: true)}',
-                              style: GoogleFonts.jetBrainsMono(
-                                color: tokens.statusExpense,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: tokens.space3),
-
-              FinancialAdvisoryCard(
-                onOpenSavingsGoals: () => _openCreateGoalSheet(context, currency),
-              ),
-              SizedBox(height: tokens.space3),
-
-              // 5. Spending Breakdown Donut Card (De-nested from Home)
-              CategorySpendingDonutCard(currency: currency),
-              SizedBox(height: tokens.space4),
-
-              // Local Offline Guarantee Note (borderless subtle surface)
-              Container(
-                padding: EdgeInsets.all(tokens.space4),
-                decoration: BoxDecoration(
-                  color: tokens.bgSurfaceElevated.withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(tokens.radiusMd),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.lock_outline, size: 18, color: tokens.statusIncome),
-                    SizedBox(width: tokens.space3),
-                    Expanded(
-                      child: Text(
-                        'Forecast & analytics run 100% on local device hardware with zero network telemetry.',
-                        style: GoogleFonts.mukta(
-                          color: tokens.textSecondary,
-                          fontSize: 12,
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ],
                 ),
               ),
             ],
@@ -594,108 +193,497 @@ class _ForecastScreenState extends State<ForecastScreen> {
     );
   }
 
-  Widget _buildProjectionCard({
-    required String days,
-    required String date,
-    required int projectedCents,
-    required String currency,
+  Widget _buildOverviewTab({
     required CashIOThemeExtension tokens,
-    required bool isSelected,
-    required VoidCallback onTap,
+    required String currency,
+    required int pastIncomeCents,
+    required int pastExpenseCents,
+    required int totalFlow30d,
+    required double incomeRatio30d,
+    required int net30dCents,
   }) {
-    final isPositive = projectedCents >= 0;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(tokens.radiusMd),
-      child: Container(
-        padding: EdgeInsets.all(tokens.space4),
-        decoration: BoxDecoration(
-          color: tokens.bgSurface,
-          borderRadius: BorderRadius.circular(tokens.radiusMd),
-          border: Border.all(
-            color: isSelected ? tokens.accentGold.withValues(alpha: 0.55) : tokens.borderHairline,
-            width: isSelected ? 1.3 : 1.0,
+    final repo = VaultRepository.instance;
+    final totalSpent30d = pastExpenseCents;
+
+    return ListView(
+      key: const ValueKey('insights_overview_list'),
+      padding: EdgeInsets.fromLTRB(tokens.space4, tokens.space2, tokens.space4, tokens.space6),
+      children: [
+        // 1. Spending by Category FIRST (Most actionable insight)
+        StaggeredEntrance(
+          index: 0,
+          child: CollapsibleSection(
+            storageKey: 'insights_categories',
+            title: 'SPENDING BY CATEGORY',
+            collapsedSummary: CurrencyUtils.format(totalSpent30d, currency: currency),
+            child: CategorySpendingDonutCard(
+              currency: currency,
+              showHeader: false,
+            ),
           ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Row(
+        SizedBox(height: tokens.space4),
+
+        // 2. 30-Day Cashflow
+        StaggeredEntrance(
+          index: 1,
+          child: CollapsibleSection(
+            storageKey: 'insights_cashflow',
+            title: '30-DAY CASHFLOW',
+            collapsedSummary:
+                '${net30dCents >= 0 ? '+' : ''}${CurrencyUtils.formatCompact(net30dCents, currency: currency)} net',
+            child: Container(
+              padding: EdgeInsets.all(tokens.space4),
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
+                border: Border.all(color: tokens.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: tokens.statusIncome.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(tokens.radiusSm),
-                    ),
-                    child: Text(
-                      days.split(' ')[0],
-                      style: GoogleFonts.jetBrainsMono(
-                        color: tokens.statusIncome,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: tokens.space3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          days,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          net30dCents >= 0 ? 'Net Surplus' : 'Net Deficit',
                           style: GoogleFonts.mukta(
-                            color: tokens.textPrimary,
+                            color: tokens.textSecondary,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            fontSize: 14,
                           ),
                         ),
-                        Text(
-                          date,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 11),
+                      ),
+                      Text(
+                        '${net30dCents >= 0 ? '+' : ''}${CurrencyUtils.format(net30dCents, currency: currency)}',
+                        style: tokens.numericStyle(
+                          color: net30dCents >= 0 ? tokens.statusIncome : tokens.statusExpense,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (totalFlow30d == 0)
+                    AnimatedMoneyBar(
+                      value: 0.0,
+                      height: 7,
+                      fillColor: tokens.statusIncome,
+                      glow: false,
+                    )
+                  else
+                    AnimatedSegmentedMoneyBar(
+                      height: 7,
+                      segments: [
+                        if (pastIncomeCents > 0)
+                          MoneyBarSegment(
+                            weight: pastExpenseCents > 0 ? incomeRatio30d.clamp(0.05, 0.95) : 1.0,
+                            color: tokens.statusIncome,
+                          ),
+                        if (pastExpenseCents > 0)
+                          MoneyBarSegment(
+                            weight: pastIncomeCents > 0 ? (1.0 - incomeRatio30d).clamp(0.05, 0.95) : 1.0,
+                            color: tokens.statusExpense,
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'In: +${CurrencyUtils.format(pastIncomeCents, currency: currency)}',
+                            style: tokens.numericStyle(
+                              color: tokens.statusIncome,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            'Out: -${CurrencyUtils.format(pastExpenseCents, currency: currency)}',
+                            style: tokens.numericStyle(
+                              color: tokens.statusExpense,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(height: tokens.space4),
+
+        // 3. Money Health (50/30/20 with distinct Needs/Wants/Savings colors)
+        StaggeredEntrance(
+          index: 2,
+          child: CollapsibleSection(
+            storageKey: 'insights_health',
+            title: 'MONEY HEALTH',
+            collapsedSummary: repo.last30DaysIncomeCents > 0 ? '50 / 30 / 20 balance' : null,
+            child: FinancialAdvisoryCard(
+              showHeader: false,
+              onOpenSavingsGoals: () => _openCreateGoalSheet(context, currency),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildForecastTab({
+    required CashIOThemeExtension tokens,
+    required String currency,
+    required int liquidAssetsCents,
+    required int dailyBurnCents,
+    required int netDailyCents,
+    required int runwayDays,
+    required double runwayMonths,
+    required double scrubberProgress,
+    required DateTime scrubbedDate,
+    required int scrubbedBalanceCents,
+  }) {
+    return ListView(
+      key: const ValueKey('insights_forecast_list'),
+      padding: EdgeInsets.fromLTRB(tokens.space4, tokens.space2, tokens.space4, tokens.space6),
+      children: [
+        // 1. Single Luminous Safety Buffer Card (No duplicate in Money Health)
+        StaggeredEntrance(
+          index: 0,
+          child: LuminousCard(
+            isHero: true,
+            glowColor: netDailyCents >= 0 ? tokens.accentGold : tokens.statusExpense,
+            padding: EdgeInsets.all(tokens.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.shield_outlined, size: 15, color: tokens.accentGold),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'SAFETY BUFFER',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.spaceGrotesk(
+                          color: tokens.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.9,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '≈ ${runwayMonths.toStringAsFixed(1)} mo',
+                      style: GoogleFonts.mukta(
+                        color: tokens.textTertiary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: tokens.space2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '$runwayDays',
+                      style: tokens.numericStyle(
+                        color: tokens.textPrimary,
+                        fontSize: 38,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(width: tokens.space2),
+                    Expanded(
+                      child: Text(
+                        'days of expenses covered',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.mukta(
+                          color: tokens.textSecondary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: tokens.space3),
+                Divider(color: tokens.borderSubtle, height: 1),
+                SizedBox(height: tokens.space3),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Daily Spending',
+                            style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11.5, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '-${CurrencyUtils.formatCompact(dailyBurnCents, currency: currency, showSymbol: true)} / day',
+                              style: tokens.numericStyle(
+                                color: tokens.statusExpense,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(width: 1, height: 28, color: tokens.borderSubtle),
+                    SizedBox(width: tokens.space3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Daily Net Change',
+                            style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11.5, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '${netDailyCents >= 0 ? '+' : ''}${CurrencyUtils.formatCompact(netDailyCents, currency: currency, showSymbol: true)} / day',
+                              style: tokens.numericStyle(
+                                color: netDailyCents >= 0 ? tokens.statusIncome : tokens.statusExpense,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: tokens.space4),
+
+        // 2. Collapsible Future Balance Timeline with Compact 30d/60d/90d/180d Pills
+        StaggeredEntrance(
+          index: 1,
+          child: CollapsibleSection(
+            storageKey: 'insights_timeline',
+            title: 'FUTURE BALANCE TIMELINE',
+            collapsedSummary:
+                '+${_selectedDay}d · ${CurrencyUtils.formatCompact(scrubbedBalanceCents, currency: currency, showSymbol: true)}',
+            trailing: Text(
+              'Drag to inspect',
+              style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11),
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: tokens.bgSurface,
+                borderRadius: BorderRadius.circular(tokens.radiusMd),
+                border: Border.all(color: tokens.borderSubtle),
+              ),
+              padding: EdgeInsets.all(tokens.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Live Inspection Readout (borderless elevated surface)
+                  Container(
+                    key: const ValueKey('forecast_projection_box'),
+                    padding: EdgeInsets.symmetric(horizontal: tokens.space4, vertical: tokens.space3),
+                    decoration: BoxDecoration(
+                      color: tokens.bgSurfaceElevated,
+                      borderRadius: BorderRadius.circular(tokens.radiusSm),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'PROJECTION: +$_selectedDay DAYS',
+                                style: GoogleFonts.spaceGrotesk(
+                                  color: tokens.accentGold,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              Text(
+                                '${_monthName(scrubbedDate.month)} ${scrubbedDate.day}, ${scrubbedDate.year}',
+                                style: GoogleFonts.mukta(
+                                  color: tokens.textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              CurrencyUtils.format(scrubbedBalanceCents, currency: currency),
+                              style: tokens.numericStyle(
+                                color: scrubbedBalanceCents >= 0 ? tokens.statusIncome : tokens.statusExpense,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  SizedBox(height: tokens.space3),
+
+                  // Compact Milestone Pill Switcher replacing 4 stacked cards
+                  Row(
+                    children: _quickMilestoneDays.map((day) {
+                      final isSelected = _selectedDay == day;
+                      return Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.only(right: day == _quickMilestoneDays.last ? 0 : 6),
+                          child: InkWell(
+                            key: ValueKey('forecast_pill_${day}d'),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _selectedDay = day);
+                            },
+                            borderRadius: BorderRadius.circular(tokens.radiusPill),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutQuart,
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? tokens.accentGold
+                                    : tokens.bgSurfaceElevated,
+                                borderRadius: BorderRadius.circular(tokens.radiusPill),
+                              ),
+                              child: Text(
+                                '${day}d',
+                                textAlign: TextAlign.center,
+                                style: tokens.numericStyle(
+                                  color: isSelected ? tokens.bgPrimary : tokens.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  SizedBox(height: tokens.space4),
+
+                  // Interactive Canvas
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final canvasWidth = constraints.maxWidth;
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragUpdate: (details) =>
+                            _setSelectedDayFromLocalX(details.localPosition.dx, canvasWidth),
+                        onTapDown: (details) {
+                          HapticFeedback.selectionClick();
+                          _setSelectedDayFromLocalX(details.localPosition.dx, canvasWidth);
+                        },
+                        child: SizedBox(
+                          height: 140,
+                          width: double.infinity,
+                          child: CustomPaint(
+                            painter: _InteractiveForecastPainter(
+                              progress: scrubberProgress,
+                              liquidAssetsCents: liquidAssetsCents,
+                              netDailyCents: netDailyCents,
+                              maxDays: _maxTimelineDays,
+                              curveColor: netDailyCents >= 0 ? tokens.statusIncome : tokens.statusExpense,
+                              scrubberColor: tokens.accentGold,
+                              gridColor: tokens.borderSubtle,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SizedBox(height: tokens.space2),
+
+                  // Linear Axis Ticks matching 0%, 25%, 50%, 75%, 100% of 180 days
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Today', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
+                      Text('+45d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
+                      Text('+90d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
+                      Text('+135d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
+                      Text('+180d', style: GoogleFonts.spaceGrotesk(color: tokens.textTertiary, fontSize: 10, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 135),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      CurrencyUtils.formatCompact(projectedCents, currency: currency, showSymbol: true),
-                      style: GoogleFonts.jetBrainsMono(
-                        color: isPositive ? tokens.statusIncome : tokens.statusExpense,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    isPositive ? 'Surplus Runway' : 'Deficit Risk',
-                    style: GoogleFonts.spaceGrotesk(
-                      color: isPositive ? tokens.statusIncome : tokens.statusExpense,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSubTabButton({
+    required Key key,
+    required String label,
+    required bool isSelected,
+    required CashIOThemeExtension tokens,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      key: key,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutQuart,
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? tokens.accentGold : Colors.transparent,
+          borderRadius: BorderRadius.circular(tokens.radiusPill),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.spaceGrotesk(
+            color: isSelected ? tokens.bgPrimary : tokens.textSecondary,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -709,7 +697,7 @@ class _ForecastScreenState extends State<ForecastScreen> {
 
 /// Custom Canvas Painter rendering interactive forecast curve and vertical scrubber
 class _InteractiveForecastPainter extends CustomPainter {
-  final double progress; // 0.0 to 1.0
+  final double progress;
   final int liquidAssetsCents;
   final int netDailyCents;
   final int maxDays;
@@ -773,7 +761,7 @@ class _InteractiveForecastPainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [curveColor.withValues(alpha: 0.20), Colors.transparent],
+        colors: [curveColor.withValues(alpha: 0.18), Colors.transparent],
       ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
       ..style = PaintingStyle.fill;
 

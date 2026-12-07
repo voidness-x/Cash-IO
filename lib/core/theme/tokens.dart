@@ -47,10 +47,10 @@ class CashIOTokens {
   // ---------------------------------------------------------------------------
   // SEMANTIC FINANCIAL STATUS
   // ---------------------------------------------------------------------------
-  static const Color income = Color(0xFF00ABB3);          // Teal Turquoise (Positive / Surplus)
-  static const Color incomeBg = Color(0x2600ABB3);
-  static const Color expense = Color(0xFFEF4444);         // Crisp Red (Negative / Outflow / Deficit)
-  static const Color expenseBg = Color(0x26EF4444);
+  static const Color income = Color(0xFF22C55E);          // Soft Emerald Green (Positive / Surplus)
+  static const Color incomeBg = Color(0x2222C55E);
+  static const Color expense = Color(0xFFF87171);         // Soft Coral Red (Negative / Outflow / Deficit)
+  static const Color expenseBg = Color(0x22F87171);
   static const Color asset = Color(0xFF00ABB3);           // Teal
   static const Color liability = Color(0xFFB2B2B2);       // Neutral Silver Grey
 
@@ -81,11 +81,11 @@ class CashIOTokens {
   // ---------------------------------------------------------------------------
   // SMOOTH CINEMATIC ANIMATION DURATIONS
   // ---------------------------------------------------------------------------
-  static const Duration animInstant = Duration(milliseconds: 90);
-  static const Duration animFast = Duration(milliseconds: 200);
-  static const Duration animStandard = Duration(milliseconds: 380);
-  static const Duration animSmooth = Duration(milliseconds: 600);
-  static const Duration animSlow = Duration(milliseconds: 900);
+  static const Duration animInstant = Duration(milliseconds: 120);
+  static const Duration animFast = Duration(milliseconds: 260);
+  static const Duration animStandard = Duration(milliseconds: 460);
+  static const Duration animSmooth = Duration(milliseconds: 680);
+  static const Duration animSlow = Duration(milliseconds: 1000);
 
   // ---------------------------------------------------------------------------
   // SECURITY & PIN SPECIFICATIONS

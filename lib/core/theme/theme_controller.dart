@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../security/hardware_vault_service.dart';
+import '../services/app_icon_service.dart';
 import 'original_theme_snapshot.dart';
 import 'theme_extension.dart';
 
@@ -40,14 +41,12 @@ class CashIOThemePreset {
       bgPrimary: darkBg,
       bgSurface: darkSurface,
       bgSurfaceElevated: darkSurfaceElevated,
-      bgSurfaceGlass: darkSurface.withValues(alpha: 0.88),
-      borderHighlight: accentColor.withValues(alpha: 0.45),
+      bgSurfaceGlass: darkSurface.withValues(alpha: 0.92),
+      borderHighlight: accentColor.withValues(alpha: 0.35),
       accentGold: accentColor,
       accentChampagne: accentLight,
       accentBrass: accentDark,
       accentGoldBg: accentColor.withValues(alpha: 0.16),
-      statusIncome: accentColor,
-      statusIncomeBg: accentColor.withValues(alpha: 0.16),
     );
   }
 
@@ -56,14 +55,12 @@ class CashIOThemePreset {
       bgPrimary: lightBg,
       bgSurface: lightSurface,
       bgSurfaceElevated: lightSurfaceElevated,
-      bgSurfaceGlass: lightSurface.withValues(alpha: 0.94),
+      bgSurfaceGlass: lightSurface.withValues(alpha: 0.96),
       borderHighlight: accentDark,
       accentGold: accentDark,
       accentChampagne: accentColor,
       accentBrass: accentDark,
       accentGoldBg: accentDark.withValues(alpha: 0.12),
-      statusIncome: accentDark,
-      statusIncomeBg: accentDark.withValues(alpha: 0.12),
     );
   }
 }
@@ -245,6 +242,7 @@ class ThemeController extends ChangeNotifier {
   Future<void> commitCurrentTheme() async {
     notifyListeners();
     await _persist();
+    AppIconService.instance.scheduleSyncWithPreset(_activePreset);
   }
 
   /// Selects one of the curated built-in theme presets and persists it.
@@ -254,6 +252,7 @@ class ThemeController extends ChangeNotifier {
     _activePreset = match.first;
     notifyListeners();
     await _persist();
+    AppIconService.instance.scheduleSyncWithPreset(_activePreset);
   }
 
   /// Applies user-chosen custom accent (and optional surface/background) colors.
@@ -269,6 +268,7 @@ class ThemeController extends ChangeNotifier {
     );
     notifyListeners();
     await _persist();
+    AppIconService.instance.scheduleSyncWithPreset(_activePreset);
   }
 
   /// Changes Light / Dark / System theme mode.
@@ -283,6 +283,7 @@ class ThemeController extends ChangeNotifier {
     _activePreset = builtInPresets.firstWhere((p) => p.id == defaultPresetId);
     notifyListeners();
     await _persist();
+    AppIconService.instance.scheduleSyncWithPreset(_activePreset);
   }
 
   /// Restores the archived Cyber Teal (Original) theme preset.
@@ -290,6 +291,7 @@ class ThemeController extends ChangeNotifier {
     _activePreset = builtInPresets.firstWhere((p) => p.id == OriginalCashIOThemeSnapshot.presetId);
     notifyListeners();
     await _persist();
+    AppIconService.instance.scheduleSyncWithPreset(_activePreset);
   }
 
   CashIOThemePreset _buildCustomPreset({

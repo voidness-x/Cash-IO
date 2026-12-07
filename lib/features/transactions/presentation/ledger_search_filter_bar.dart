@@ -3,6 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/services/ledger_search_service.dart';
+import '../../../core/utils/currency_input_formatter.dart';
+import '../../../core/utils/currency_utils.dart';
 
 class LedgerSearchFilterBar extends StatefulWidget {
   final LedgerFilterCriteria criteria;
@@ -56,10 +58,20 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
       builder: (ctx) {
         var tempCriteria = widget.criteria;
         final minCtrl = TextEditingController(
-          text: tempCriteria.minAmountCents != null ? (tempCriteria.minAmountCents! / 100).toStringAsFixed(0) : '',
+          text: tempCriteria.minAmountCents != null
+              ? CurrencyUtils.formatInputAmount(
+                  tempCriteria.minAmountCents! / 100.0,
+                  currency: repo.baseCurrency,
+                )
+              : '',
         );
         final maxCtrl = TextEditingController(
-          text: tempCriteria.maxAmountCents != null ? (tempCriteria.maxAmountCents! / 100).toStringAsFixed(0) : '',
+          text: tempCriteria.maxAmountCents != null
+              ? CurrencyUtils.formatInputAmount(
+                  tempCriteria.maxAmountCents! / 100.0,
+                  currency: repo.baseCurrency,
+                )
+              : '',
         );
 
         return StatefulBuilder(
@@ -74,7 +86,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
               decoration: BoxDecoration(
                 color: tokens.bgSurface,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                border: Border.all(color: tokens.borderHairline),
+                border: Border.all(color: tokens.borderSubtle),
               ),
               child: SingleChildScrollView(
                 child: Column(
@@ -159,7 +171,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                       decoration: BoxDecoration(
                         color: tokens.bgCanvas,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: tokens.borderHairline),
+                        border: Border.all(color: tokens.borderSubtle),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String?>(
@@ -204,16 +216,19 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                         Expanded(
                           child: TextField(
                             controller: minCtrl,
-                            keyboardType: TextInputType.number,
-                            style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 14),
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [
+                              CurrencyInputFormatter(currency: repo.baseCurrency),
+                            ],
+                            style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 14),
                             decoration: InputDecoration(
                               labelText: 'Min Amount',
                               prefixText: '${repo.baseCurrency} ',
                               prefixStyle: TextStyle(color: tokens.textTertiary),
                               filled: true,
                               fillColor: tokens.bgCanvas,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderHairline)),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderHairline)),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderSubtle)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderSubtle)),
                               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.accent)),
                               isDense: true,
                             ),
@@ -223,16 +238,19 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                         Expanded(
                           child: TextField(
                             controller: maxCtrl,
-                            keyboardType: TextInputType.number,
-                            style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 14),
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [
+                              CurrencyInputFormatter(currency: repo.baseCurrency),
+                            ],
+                            style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 14),
                             decoration: InputDecoration(
                               labelText: 'Max Amount',
                               prefixText: '${repo.baseCurrency} ',
                               prefixStyle: TextStyle(color: tokens.textTertiary),
                               filled: true,
                               fillColor: tokens.bgCanvas,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderHairline)),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderHairline)),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderSubtle)),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderSubtle)),
                               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.accent)),
                               isDense: true,
                             ),
@@ -253,11 +271,13 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                         onPressed: () {
-                          final minVal = int.tryParse(minCtrl.text.trim());
-                          final maxVal = int.tryParse(maxCtrl.text.trim());
+                          final minText = minCtrl.text.replaceAll(',', '').trim();
+                          final maxText = maxCtrl.text.replaceAll(',', '').trim();
+                          final minVal = double.tryParse(minText);
+                          final maxVal = double.tryParse(maxText);
                           final updated = tempCriteria.copyWith(
-                            minAmountCents: minVal != null ? minVal * 100 : null,
-                            maxAmountCents: maxVal != null ? maxVal * 100 : null,
+                            minAmountCents: minVal != null ? (minVal * 100).round() : null,
+                            maxAmountCents: maxVal != null ? (maxVal * 100).round() : null,
                             clearMinMax: minVal == null && maxVal == null,
                           );
                           widget.onCriteriaChanged(updated);
@@ -299,7 +319,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
       selected: isSelected,
       selectedColor: tokens.accent,
       backgroundColor: tokens.bgCanvas,
-      side: BorderSide(color: isSelected ? tokens.accent : tokens.borderHairline),
+      side: BorderSide(color: isSelected ? tokens.accent : tokens.borderSubtle),
       onSelected: (_) => onSelected(option),
     );
   }
@@ -314,7 +334,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderHairline),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,7 +348,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                   decoration: BoxDecoration(
                     color: tokens.bgCanvas,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: tokens.borderHairline),
+                    border: Border.all(color: tokens.borderSubtle),
                   ),
                   child: TextField(
                     controller: _searchCtrl,
@@ -368,7 +388,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                       foregroundColor: criteria.hasActiveFilters ? tokens.accent : tokens.textSecondary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(color: criteria.hasActiveFilters ? tokens.accent : tokens.borderHairline),
+                        side: BorderSide(color: criteria.hasActiveFilters ? tokens.accent : tokens.borderSubtle),
                       ),
                     ),
                     icon: const Icon(Icons.tune_rounded, size: 18),
@@ -412,7 +432,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                 Container(
                   width: 1,
                   height: 20,
-                  color: tokens.borderHairline,
+                  color: tokens.borderSubtle,
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                 ),
                 const SizedBox(width: 8),
@@ -438,7 +458,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   visualDensity: VisualDensity.compact,
                   side: BorderSide(
-                    color: criteria.hasReceiptsOnly ? tokens.accent : tokens.borderHairline,
+                    color: criteria.hasReceiptsOnly ? tokens.accent : tokens.borderSubtle,
                   ),
                   onSelected: (selected) {
                     widget.onCriteriaChanged(criteria.copyWith(hasReceiptsOnly: selected));
@@ -494,7 +514,7 @@ class _LedgerSearchFilterBarState extends State<LedgerSearchFilterBar> {
           color: isSelected ? tokens.accent : tokens.bgCanvas,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? tokens.accent : tokens.borderHairline,
+            color: isSelected ? tokens.accent : tokens.borderSubtle,
           ),
         ),
         child: Text(

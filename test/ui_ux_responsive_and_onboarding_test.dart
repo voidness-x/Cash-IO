@@ -97,12 +97,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 550));
     expect(tester.takeException(), isNull);
 
-    // 3. Accounts Screen (including Savings Goals filter chip)
+    // 3. Accounts Screen (including Goals segment tab)
     await tester.pumpWidget(_wrapCompactPhone(const AccountsScreen()));
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.textContaining('Savings ('));
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.textContaining('Goals ('));
+    await tester.pump(const Duration(milliseconds: 350));
     expect(tester.takeException(), isNull);
 
     // 4. Envelopes Screen

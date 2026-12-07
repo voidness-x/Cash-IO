@@ -6,8 +6,10 @@ import '../../../core/theme/frosted_scaffold.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/utils/cashio_icons.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
-import '../../../core/widgets/animated_money_bar.dart';
+import '../../../core/widgets/collapsible_section.dart';
+import '../../../core/widgets/luminous_card.dart';
 import '../../savings/presentation/savings_goals_deck.dart';
 
 class AccountsScreen extends StatefulWidget {
@@ -18,8 +20,7 @@ class AccountsScreen extends StatefulWidget {
 }
 
 class _AccountsScreenState extends State<AccountsScreen> {
-  AccountType? _selectedFilter;
-  bool _showSavingsOnly = false;
+  bool _showGoalsTab = false;
 
   @override
   Widget build(BuildContext context) {
@@ -35,10 +36,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
         final liabilityAccounts = allAccounts.where((a) => a.type == AccountType.liability).toList();
         final incomeAccounts = allAccounts.where((a) => a.type == AccountType.income).toList();
         final expenseAccounts = allAccounts.where((a) => a.type == AccountType.expense).toList();
+        final categoryAccounts = [...incomeAccounts, ...expenseAccounts];
 
         final totalAssets = repo.totalAssetsCents;
         final totalLiabilities = repo.totalLiabilitiesCents;
         final netWorth = totalAssets - totalLiabilities;
+        final hasDebt = totalLiabilities > 0;
+        final disableAnim = MediaQuery.disableAnimationsOf(context);
 
         return FrostedScaffold(
           appBar: AppBar(
@@ -55,79 +59,128 @@ class _AccountsScreenState extends State<AccountsScreen> {
           body: ListView(
             padding: EdgeInsets.fromLTRB(
               tokens.space4,
+              tokens.space3,
               tokens.space4,
-              tokens.space4,
-              MediaQuery.paddingOf(context).bottom + 112,
+              tokens.space6,
             ),
             children: [
-              // 1. Glowing Financial Position Summary Deck
+              // 1. Calm Luminous Summary Card
               StaggeredEntrance(
                 index: 0,
-                child: Container(
-                  padding: EdgeInsets.all(tokens.space5),
-                  decoration: tokens.heroGlowDecoration(
-                    glowColor: netWorth >= 0 ? tokens.accentGold : tokens.statusExpense,
-                  ),
+                child: LuminousCard(
+                  isHero: true,
+                  glowColor: netWorth >= 0 ? tokens.accentGold : tokens.statusExpense,
+                  padding: EdgeInsets.all(tokens.space4),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSummaryColumn(
-                              'CASH & BANK',
-                              CurrencyUtils.formatCompact(totalAssets, currency: currency, showSymbol: true),
-                              tokens.statusIncome,
-                              tokens.textSecondary,
-                              Icons.account_balance_wallet_outlined,
+                      if (!hasDebt) ...[
+                        Text(
+                          'TOTAL IN WALLETS',
+                          style: GoogleFonts.spaceGrotesk(
+                            color: tokens.textSecondary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              CurrencyUtils.format(totalAssets, currency: currency),
+                              style: tokens.numericStyle(
+                                color: tokens.textPrimary,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                              ),
                             ),
                           ),
-                          Container(width: 1, height: 42, color: tokens.borderSubtle),
-                          Expanded(
-                            child: _buildSummaryColumn(
-                              'DEBTS',
-                              CurrencyUtils.formatCompact(totalLiabilities, currency: currency, showSymbol: true),
-                              tokens.statusExpense,
-                              tokens.textSecondary,
-                              Icons.credit_card_outlined,
+                        ),
+                      ] else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildSummaryColumn(
+                                'CASH & BANK',
+                                CurrencyUtils.format(totalAssets, currency: currency),
+                                tokens.textPrimary,
+                                tokens.textSecondary,
+                                Icons.account_balance_wallet_outlined,
+                                tokens,
+                              ),
                             ),
-                          ),
-                          Container(width: 1, height: 42, color: tokens.borderSubtle),
-                          Expanded(
-                            child: _buildSummaryColumn(
-                              'NET WORTH',
-                              CurrencyUtils.formatCompact(netWorth, currency: currency, showSymbol: true),
-                              netWorth >= 0 ? tokens.statusIncome : tokens.statusExpense,
-                              tokens.textSecondary,
-                              Icons.shield_outlined,
+                            Container(width: 1, height: 42, color: tokens.borderSubtle),
+                            Expanded(
+                              child: _buildSummaryColumn(
+                                'DEBTS',
+                                CurrencyUtils.format(totalLiabilities, currency: currency),
+                                tokens.statusExpense,
+                                tokens.textSecondary,
+                                Icons.credit_card_outlined,
+                                tokens,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
+                            Container(width: 1, height: 42, color: tokens.borderSubtle),
+                            Expanded(
+                              child: _buildSummaryColumn(
+                                'NET WORTH',
+                                CurrencyUtils.format(netWorth, currency: currency),
+                                netWorth >= 0 ? tokens.statusIncome : tokens.statusExpense,
+                                tokens.textSecondary,
+                                Icons.shield_outlined,
+                                tokens,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       SizedBox(height: tokens.space4),
-                      Divider(color: tokens.borderSubtle, height: 1),
-                      SizedBox(height: tokens.space3),
                       Row(
                         children: [
                           Expanded(
                             child: FilledButton.icon(
                               onPressed: () => _showAddAccountSheet(context, currency),
-                              icon: const Icon(Icons.add_rounded, size: 16),
+                              icon: const Icon(Icons.add_rounded, size: 17),
                               label: const Text('Add Wallet', maxLines: 1, overflow: TextOverflow.ellipsis),
                               style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                backgroundColor: tokens.accentGold,
+                                foregroundColor: tokens.bgPrimary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(tokens.radiusPill),
+                                ),
+                                padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
                               ),
                             ),
                           ),
                           if (assetAccounts.length >= 2) ...[
                             SizedBox(width: tokens.space2),
                             Expanded(
-                              child: OutlinedButton.icon(
+                              child: FilledButton.tonalIcon(
                                 onPressed: () => _showTransferSheet(context, assetAccounts, currency),
-                                icon: Icon(Icons.sync_alt_rounded, size: 16, color: tokens.accentGold),
-                                label: const Text('Move Money', maxLines: 1, overflow: TextOverflow.ellipsis),
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(color: tokens.accentGold.withValues(alpha: 0.45)),
-                                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                                icon: Icon(Icons.sync_alt_rounded, size: 17, color: tokens.accentGold),
+                                label: Text(
+                                  'Move Money',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.spaceGrotesk(
+                                    color: tokens.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: tokens.bgSurfaceElevated,
+                                  foregroundColor: tokens.textPrimary,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(tokens.radiusPill),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
                                 ),
                               ),
                             ),
@@ -140,64 +193,111 @@ class _AccountsScreenState extends State<AccountsScreen> {
               ),
               SizedBox(height: tokens.space4),
 
-              // 2. Interactive Filter Bar (Wallets, Savings Vaults, Debts & Categories)
+              // 2. Clean 2-Tab Segmented Switcher (Accounts | Goals)
               StaggeredEntrance(
                 index: 1,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: tokens.bgSurface,
+                    borderRadius: BorderRadius.circular(tokens.radiusPill),
+                    border: Border.all(color: tokens.borderSubtle),
+                  ),
                   child: Row(
                     children: [
-                      _buildFilterChip('My Wallets (${assetAccounts.length + liabilityAccounts.length})', null, tokens),
-                      _buildSavingsChip('Savings (${repo.savingsGoals.length})', tokens),
-                      _buildFilterChip('Cash & Bank (${assetAccounts.length})', AccountType.asset, tokens),
-                      _buildFilterChip('Debts (${liabilityAccounts.length})', AccountType.liability, tokens),
-                      _buildFilterChip('Income (${incomeAccounts.length})', AccountType.income, tokens),
-                      _buildFilterChip('Expenses (${expenseAccounts.length})', AccountType.expense, tokens),
+                      Expanded(
+                        child: _buildSegmentTab(
+                          label: 'Accounts (${assetAccounts.length + liabilityAccounts.length})',
+                          isSelected: !_showGoalsTab,
+                          tokens: tokens,
+                          onTap: () {
+                            if (_showGoalsTab) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _showGoalsTab = false);
+                            }
+                          },
+                        ),
+                      ),
+                      Expanded(
+                        child: _buildSegmentTab(
+                          label: 'Goals (${repo.savingsGoals.length})',
+                          isSelected: _showGoalsTab,
+                          tokens: tokens,
+                          onTap: () {
+                            if (!_showGoalsTab) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _showGoalsTab = true);
+                            }
+                          },
+                        ),
+                      ),
                     ],
                   ),
                 ),
               ),
               SizedBox(height: tokens.space4),
 
-              // 3. Categorized / Grouped Wallets & Savings Goals List
-              if (_showSavingsOnly) ...[
-                SavingsGoalsDeck(currency: currency),
-              ] else if (_selectedFilter == null) ...[
-                if (assetAccounts.isNotEmpty)
-                  _buildAccountSection(
-                    title: 'CASH & BANK WALLETS',
-                    subtitle: 'Money you own across cash, bank, and cards',
-                    accounts: assetAccounts,
-                    totalGroupCents: totalAssets,
-                    tokens: tokens,
-                    startIndex: 2,
-                    showPercentage: true,
-                    onTransferTap: (acc) => _showTransferSheet(context, assetAccounts, currency, sourceAccount: acc),
-                  ),
-
-                if (liabilityAccounts.isNotEmpty)
-                  _buildAccountSection(
-                    title: 'DEBTS & CREDIT',
-                    subtitle: 'Credit cards, loans, and amounts you owe',
-                    accounts: liabilityAccounts,
-                    totalGroupCents: totalLiabilities,
-                    tokens: tokens,
-                    startIndex: 2 + assetAccounts.length,
-                    showPercentage: false,
-                  ),
-
-                SizedBox(height: tokens.space2),
-                SavingsGoalsDeck(currency: currency),
-              ] else ...[
-                // Filtered List
-                _buildFilteredList(
-                  accounts: allAccounts.where((a) => a.type == _selectedFilter).toList(),
-                  totalAssets: totalAssets,
-                  tokens: tokens,
-                  assetAccounts: assetAccounts,
-                  currency: currency,
-                ),
-              ],
+              // 3. Smooth Switch between Accounts and Savings Goals
+              AnimatedSwitcher(
+                duration: disableAnim ? Duration.zero : const Duration(milliseconds: 360),
+                switchInCurve: Curves.easeOutQuart,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  if (disableAnim) return child;
+                  return FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.98, end: 1.0).animate(animation),
+                      child: child,
+                    ),
+                  );
+                },
+                child: _showGoalsTab
+                    ? KeyedSubtree(
+                        key: const ValueKey('wallets_goals_view'),
+                        child: SavingsGoalsDeck(currency: currency),
+                      )
+                    : KeyedSubtree(
+                        key: const ValueKey('wallets_accounts_view'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (assetAccounts.isNotEmpty)
+                              _buildAccountSection(
+                                storageKey: 'wallets_cash_bank',
+                                title: 'CASH & BANK',
+                                summary: CurrencyUtils.format(totalAssets, currency: currency),
+                                accounts: assetAccounts,
+                                tokens: tokens,
+                                onTransferTap: assetAccounts.length >= 2
+                                    ? (acc) => _showTransferSheet(context, assetAccounts, currency, sourceAccount: acc)
+                                    : null,
+                              ),
+                            if (liabilityAccounts.isNotEmpty) ...[
+                              SizedBox(height: tokens.space4),
+                              _buildAccountSection(
+                                storageKey: 'wallets_debts',
+                                title: 'DEBTS & CREDIT',
+                                summary: CurrencyUtils.format(totalLiabilities, currency: currency),
+                                accounts: liabilityAccounts,
+                                tokens: tokens,
+                              ),
+                            ],
+                            if (categoryAccounts.isNotEmpty) ...[
+                              SizedBox(height: tokens.space4),
+                              _buildAccountSection(
+                                storageKey: 'wallets_categories',
+                                title: 'CATEGORIES',
+                                summary: '${categoryAccounts.length} categories',
+                                accounts: categoryAccounts,
+                                tokens: tokens,
+                                initiallyExpanded: false,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+              ),
             ],
           ),
         );
@@ -205,12 +305,50 @@ class _AccountsScreenState extends State<AccountsScreen> {
     );
   }
 
-  Widget _buildSummaryColumn(String label, String value, Color valueColor, Color labelColor, IconData icon) {
+  Widget _buildSegmentTab({
+    required String label,
+    required bool isSelected,
+    required CashIOThemeExtension tokens,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutQuart,
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? tokens.accentGold : Colors.transparent,
+          borderRadius: BorderRadius.circular(tokens.radiusPill),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.spaceGrotesk(
+            color: isSelected ? tokens.bgPrimary : tokens.textSecondary,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryColumn(
+    String label,
+    String value,
+    Color valueColor,
+    Color labelColor,
+    IconData icon,
+    CashIOThemeExtension tokens,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         children: [
-          Icon(icon, size: 16, color: labelColor),
+          Icon(icon, size: 15, color: labelColor),
           const SizedBox(height: 4),
           Text(
             label,
@@ -228,7 +366,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: GoogleFonts.jetBrainsMono(
+              style: tokens.numericStyle(
                 color: valueColor,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
@@ -240,300 +378,131 @@ class _AccountsScreenState extends State<AccountsScreen> {
     );
   }
 
-  Widget _buildFilterChip(String label, AccountType? type, CashIOThemeExtension tokens) {
-    final isSelected = !_showSavingsOnly && _selectedFilter == type;
-    return Padding(
-      padding: EdgeInsets.only(right: tokens.space2),
-      child: FilterChip(
-        label: Text(label),
-        selected: isSelected,
-        onSelected: (_) {
-          HapticFeedback.selectionClick();
-          setState(() {
-            _showSavingsOnly = false;
-            _selectedFilter = type;
-          });
-        },
-        selectedColor: tokens.statusIncome,
-        backgroundColor: tokens.bgSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tokens.radiusPill),
-          side: BorderSide(
-            color: isSelected ? tokens.statusIncome : tokens.borderHairline,
-          ),
-        ),
-        labelStyle: GoogleFonts.mukta(
-          color: isSelected ? tokens.bgPrimary : tokens.textPrimary,
-          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSavingsChip(String label, CashIOThemeExtension tokens) {
-    final isSelected = _showSavingsOnly;
-    return Padding(
-      padding: EdgeInsets.only(right: tokens.space2),
-      child: FilterChip(
-        label: Text(label),
-        selected: isSelected,
-        onSelected: (_) {
-          HapticFeedback.selectionClick();
-          setState(() {
-            _showSavingsOnly = true;
-            _selectedFilter = null;
-          });
-        },
-        selectedColor: tokens.statusIncome,
-        backgroundColor: tokens.bgSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(tokens.radiusPill),
-          side: BorderSide(
-            color: isSelected ? tokens.statusIncome : tokens.borderHairline,
-          ),
-        ),
-        labelStyle: GoogleFonts.mukta(
-          color: isSelected ? tokens.bgPrimary : tokens.textPrimary,
-          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-
   Widget _buildAccountSection({
+    required String storageKey,
     required String title,
-    required String subtitle,
+    required String summary,
     required List<AccountModel> accounts,
-    required int totalGroupCents,
     required CashIOThemeExtension tokens,
-    required int startIndex,
-    required bool showPercentage,
+    bool initiallyExpanded = true,
     Function(AccountModel)? onTransferTap,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: tokens.space2),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.spaceGrotesk(
-                        color: tokens.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${accounts.length} accounts',
-                style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: tokens.space2),
-        ...accounts.asMap().entries.map((entry) {
-          final idx = entry.key;
-          final acc = entry.value;
-          final pct = (totalGroupCents > 0 && acc.balanceCents > 0)
-              ? (acc.balanceCents / totalGroupCents).clamp(0.0, 1.0)
-              : 0.0;
-
-          return StaggeredEntrance(
-            index: startIndex + idx,
-            child: _buildAccountCard(
-              account: acc,
-              tokens: tokens,
-              percentage: showPercentage ? pct : null,
-              onTransfer: onTransferTap != null ? () => onTransferTap(acc) : null,
-            ),
-          );
-        }),
-        SizedBox(height: tokens.space3),
-      ],
-    );
-  }
-
-  Widget _buildFilteredList({
-    required List<AccountModel> accounts,
-    required int totalAssets,
-    required CashIOThemeExtension tokens,
-    required List<AccountModel> assetAccounts,
-    required String currency,
-  }) {
-    if (accounts.isEmpty) {
-      return Container(
-        padding: EdgeInsets.all(tokens.space8),
+    return CollapsibleSection(
+      storageKey: storageKey,
+      title: title,
+      collapsedSummary: summary,
+      initiallyExpanded: initiallyExpanded,
+      child: Container(
         decoration: BoxDecoration(
           color: tokens.bgSurface,
           borderRadius: BorderRadius.circular(tokens.radiusMd),
-          border: Border.all(color: tokens.borderHairline),
+          border: Border.all(color: tokens.borderSubtle),
         ),
-        child: Center(
-          child: Text(
-            'No accounts found in this category.',
-            style: GoogleFonts.mukta(color: tokens.textSecondary, fontSize: 14),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(tokens.radiusMd),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: accounts.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final acc = entry.value;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (idx > 0)
+                    Divider(color: tokens.borderSubtle, height: 1, indent: 62),
+                  _buildAccountRow(
+                    account: acc,
+                    tokens: tokens,
+                    onTransfer: onTransferTap != null ? () => onTransferTap(acc) : null,
+                  ),
+                ],
+              );
+            }).toList(),
           ),
         ),
-      );
-    }
-
-    return Column(
-      children: accounts.asMap().entries.map((entry) {
-        final idx = entry.key;
-        final acc = entry.value;
-        final pct = (totalAssets > 0 && acc.type == AccountType.asset && acc.balanceCents > 0)
-            ? (acc.balanceCents / totalAssets).clamp(0.0, 1.0)
-            : null;
-
-        return StaggeredEntrance(
-          index: 2 + idx,
-          child: _buildAccountCard(
-            account: acc,
-            tokens: tokens,
-            percentage: pct,
-            onTransfer: acc.type == AccountType.asset && assetAccounts.length >= 2
-                ? () => _showTransferSheet(context, assetAccounts, currency, sourceAccount: acc)
-                : null,
-          ),
-        );
-      }).toList(),
+      ),
     );
   }
 
-  Widget _buildAccountCard({
+  Widget _buildAccountRow({
     required AccountModel account,
     required CashIOThemeExtension tokens,
-    double? percentage,
     VoidCallback? onTransfer,
   }) {
-    final color = _getAccountColor(account.type, tokens);
+    final tint = _getAccountColor(account.type, tokens);
+    final isLiability = account.type == AccountType.liability || account.type == AccountType.expense;
 
-    return Container(
-      margin: EdgeInsets.only(bottom: tokens.space2),
-      decoration: BoxDecoration(
-        color: tokens.bgSurface,
-        borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderHairline),
+    return ListTile(
+      contentPadding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+      horizontalTitleGap: 12,
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(tokens.radiusSm),
+        ),
+        child: Icon(account.icon, color: tint, size: 19),
       ),
-      child: Column(
+      title: Text(
+        account.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: GoogleFonts.mukta(
+          color: tokens.textPrimary,
+          fontWeight: FontWeight.w700,
+          fontSize: 14.5,
+        ),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(12, 2, 6, 2),
-            horizontalTitleGap: 10,
-            leading: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(tokens.radiusSm),
-              ),
-              child: Icon(account.icon, color: color, size: 20),
-            ),
-            title: Text(
-              account.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.mukta(
-                color: tokens.textPrimary,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-            subtitle: Text(
-              percentage != null && percentage > 0
-                  ? '${account.type.name.toUpperCase()} • ${(percentage * 100).toStringAsFixed(0)}%'
-                  : account.type.name.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.spaceGrotesk(
-                color: tokens.textTertiary,
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.5,
-              ),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      CurrencyUtils.format(account.balanceCents, currency: account.currency),
-                      style: GoogleFonts.jetBrainsMono(
-                        color: color,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 118),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                CurrencyUtils.format(account.balanceCents, currency: account.currency),
+                style: tokens.numericStyle(
+                  color: isLiability && account.balanceCents != 0
+                      ? tokens.statusExpense
+                      : tokens.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
-                SizedBox(
-                  width: 30,
-                  height: 30,
-                  child: PopupMenuButton<String>(
-                    icon: Icon(Icons.more_vert, size: 17, color: tokens.textTertiary),
-                    padding: EdgeInsets.zero,
-                    color: tokens.bgSurfaceElevated,
-                    onSelected: (action) {
-                      if (action == 'transfer' && onTransfer != null) {
-                        HapticFeedback.lightImpact();
-                        onTransfer();
-                      } else if (action == 'edit') {
-                        _showEditAccountSheet(context, account);
-                      } else if (action == 'delete') {
-                        _confirmDeleteAccount(context, account);
-                      }
-                    },
-                    itemBuilder: (ctx) => [
-                      if (onTransfer != null)
-                        const PopupMenuItem(value: 'transfer', child: Text('Move Money')),
-                      const PopupMenuItem(value: 'edit', child: Text('Rename / Icon')),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Delete Wallet', style: TextStyle(color: tokens.statusExpense)),
-                      ),
-                    ],
-                  ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 30,
+            height: 30,
+            child: PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert, size: 17, color: tokens.textTertiary),
+              padding: EdgeInsets.zero,
+              color: tokens.bgSurfaceElevated,
+              onSelected: (action) {
+                if (action == 'transfer' && onTransfer != null) {
+                  HapticFeedback.lightImpact();
+                  onTransfer();
+                } else if (action == 'edit') {
+                  _showEditAccountSheet(context, account);
+                } else if (action == 'delete') {
+                  _confirmDeleteAccount(context, account);
+                }
+              },
+              itemBuilder: (ctx) => [
+                if (onTransfer != null)
+                  const PopupMenuItem(value: 'transfer', child: Text('Move Money')),
+                const PopupMenuItem(value: 'edit', child: Text('Rename / Icon')),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text('Delete Wallet', style: TextStyle(color: tokens.statusExpense)),
                 ),
               ],
             ),
           ),
-          if (percentage != null && percentage > 0) ...[
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: tokens.space4),
-              child: AnimatedMoneyBar(
-                value: percentage,
-                height: 5,
-                fillColor: tokens.statusIncome,
-                glow: true,
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
         ],
       ),
     );
@@ -542,7 +511,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
   Color _getAccountColor(AccountType type, CashIOThemeExtension tokens) {
     switch (type) {
       case AccountType.asset:
-        return tokens.statusIncome;
+        return tokens.accentGold;
       case AccountType.liability:
         return tokens.statusExpense;
       case AccountType.income:
@@ -676,6 +645,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     TextField(
                       controller: amountCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        CurrencyInputFormatter(currency: baseCurrency),
+                      ],
                       decoration: InputDecoration(
                         labelText: 'Transfer Amount',
                         prefixText: '$baseCurrency ',
@@ -861,6 +833,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       TextField(
                         controller: balanceCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: [
+                          CurrencyInputFormatter(currency: baseCurrency),
+                        ],
                         decoration: InputDecoration(
                           prefixText: '$baseCurrency ',
                           labelText: 'Opening Balance (Optional)',

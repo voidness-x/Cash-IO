@@ -87,7 +87,7 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
       backgroundColor: tokens.bgSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: tokens.borderHairline),
+        side: BorderSide(color: tokens.borderSubtle),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -133,7 +133,7 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
                       height: 3,
                       margin: EdgeInsets.only(right: idx < 3 ? 6 : 0),
                       decoration: BoxDecoration(
-                        color: isActive ? tokens.accent : tokens.borderHairline,
+                        color: isActive ? tokens.accent : tokens.borderSubtle,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -246,7 +246,7 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
                 labelStyle: TextStyle(color: tokens.textTertiary),
                 filled: true,
                 fillColor: tokens.bgCanvas,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderHairline)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderSubtle)),
               ),
             ),
             const SizedBox(height: 16),
@@ -259,7 +259,7 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
                 return ActionChip(
                   label: Text(p, style: GoogleFonts.mukta(color: tokens.textPrimary, fontSize: 12)),
                   backgroundColor: tokens.bgCanvas,
-                  side: BorderSide(color: tokens.borderHairline),
+                  side: BorderSide(color: tokens.borderSubtle),
                   onPressed: () => setState(() => _nameCtrl.text = p),
                 );
               }).toList(),
@@ -291,7 +291,7 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
                   selected: isSelected,
                   selectedColor: tokens.accent,
                   backgroundColor: tokens.bgCanvas,
-                  side: BorderSide(color: isSelected ? tokens.accent : tokens.borderHairline),
+                  side: BorderSide(color: isSelected ? tokens.accent : tokens.borderSubtle),
                   onSelected: (_) => setState(() => _selectedCurrency = curr),
                 );
               }).toList(),
@@ -312,12 +312,12 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
               keyboardType: TextInputType.number,
               obscureText: true,
               maxLength: 6,
-              style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 18, letterSpacing: 6),
+              style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 labelText: 'Create 6-Digit PIN',
                 filled: true,
                 fillColor: tokens.bgCanvas,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderHairline)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderSubtle)),
               ),
             ),
             const SizedBox(height: 12),
@@ -326,12 +326,12 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
               keyboardType: TextInputType.number,
               obscureText: true,
               maxLength: 6,
-              style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 18, letterSpacing: 6),
+              style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
                 labelText: 'Confirm 6-Digit PIN',
                 filled: true,
                 fillColor: tokens.bgCanvas,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderHairline)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: tokens.borderSubtle)),
               ),
             ),
           ],
@@ -350,7 +350,7 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
               decoration: BoxDecoration(
                 color: tokens.bgCanvas,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: tokens.borderHairline),
+                border: Border.all(color: tokens.borderSubtle),
               ),
               child: Wrap(
                 spacing: 8,
@@ -361,11 +361,11 @@ class _CreateVaultWizardState extends State<CreateVaultWizard> {
                     decoration: BoxDecoration(
                       color: tokens.bgSurface,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: tokens.borderHairline),
+                      border: Border.all(color: tokens.borderSubtle),
                     ),
                     child: Text(
                       '${e.key + 1}. ${e.value}',
-                      style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 12),
+                      style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 12),
                     ),
                   );
                 }).toList(),

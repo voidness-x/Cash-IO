@@ -6,10 +6,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/frosted_scaffold.dart';
 import '../../../core/storage/vault_repository.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 import '../../../core/security/bip39_wordlist.dart';
 import '../../../core/security/hardware_vault_service.dart';
 import '../../../core/widgets/cashio_logo.dart';
+import '../../../core/widgets/luminous_card.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   final VoidCallback onProfileCreated;
@@ -94,7 +96,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
     _swipePromptPulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 2600),
     )..repeat(reverse: true);
 
     _logoEntranceController.forward().then((_) {
@@ -185,10 +187,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
 
   void _incrementController(TextEditingController ctrl, int amount) {
     HapticFeedback.selectionClick();
-    final raw = ctrl.text.replaceAll(',', '').trim();
-    final current = double.tryParse(raw) ?? 0;
+    final current = CurrencyUtils.parseToDouble(ctrl.text);
     final next = current + amount;
-    ctrl.text = next % 1 == 0 ? next.toInt().toString() : next.toStringAsFixed(2);
+    ctrl.text = CurrencyUtils.formatInputAmount(next, currency: _selectedCurrency);
     ctrl.selection = TextSelection.fromPosition(TextPosition(offset: ctrl.text.length));
     setState(() {});
   }
@@ -315,16 +316,18 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
           child: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
-                : const Duration(milliseconds: 240),
-            switchInCurve: Curves.easeOutCubic,
+                : const Duration(milliseconds: 460),
+            switchInCurve: Curves.easeOutQuart,
             switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, animation) {
               if (MediaQuery.disableAnimationsOf(context)) return child;
-              final scale = Tween<double>(begin: 0.95, end: 1.0).animate(
-                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutQuart,
               );
+              final scale = Tween<double>(begin: 0.965, end: 1.0).animate(curved);
               return FadeTransition(
-                opacity: animation,
+                opacity: curved,
                 child: ScaleTransition(
                   scale: scale,
                   child: child,
@@ -383,6 +386,35 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 },
                 child: Column(
                   children: [
+                    AnimatedBuilder(
+                      animation: _swipePromptPulseController,
+                      builder: (context, child) {
+                        final glowPulse = 0.14 + 0.12 * _swipePromptPulseController.value;
+                        return Container(
+                          width: 88,
+                          height: 88,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                tokens.accentGold.withValues(alpha: glowPulse),
+                                Colors.transparent,
+                              ],
+                            ),
+                          ),
+                          child: child,
+                        );
+                      },
+                      child: VaultOMark(
+                        size: 56,
+                        animate: true,
+                        duration: const Duration(milliseconds: 7800),
+                        color: tokens.accentGold,
+                        accentColor: tokens.accentChampagne,
+                      ),
+                    ),
+                    const SizedBox(height: CashIOTokens.space4),
                     _buildAnimatedLogoTitle(tokens),
                     const SizedBox(height: CashIOTokens.space3),
                     Text(
@@ -401,13 +433,13 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
               const Spacer(flex: 3),
               AnimatedOpacity(
                 opacity: _showSwipePrompt ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeInOut,
+                duration: const Duration(milliseconds: 1100),
+                curve: Curves.easeOutQuart,
                 child: AnimatedBuilder(
                   animation: _swipePromptPulseController,
                   builder: (context, child) {
                     final t = _swipePromptPulseController.value;
-                    final dy = -6.0 * (0.5 - 0.5 * cos(t * 2 * pi));
+                    final dy = -5.0 * (0.5 - 0.5 * cos(t * 2 * pi));
                     return Transform.translate(
                       offset: Offset(0, dy),
                       child: child,
@@ -418,16 +450,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     child: InkWell(
                       onTap: _onSwipeUpTriggered,
                       borderRadius: BorderRadius.circular(CashIOTokens.radiusPill),
-                      child: Container(
+                      child: LuminousCard(
+                        isHero: false,
+                        borderRadius: CashIOTokens.radiusPill,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: tokens.bgSurface,
-                          borderRadius: BorderRadius.circular(CashIOTokens.radiusPill),
-                          border: Border.all(
-                            color: tokens.accentGold.withValues(alpha: 0.55),
-                            width: 1.2,
-                          ),
-                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -564,20 +590,36 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         return InkWell(
                           onTap: () {
                             HapticFeedback.selectionClick();
-                            setState(() => _selectedCurrency = code);
+                            setState(() {
+                              _selectedCurrency = code;
+                              for (final ctrl in [
+                                _startingCashCtrl,
+                                _startingBankCtrl,
+                                _emergencyGoalCtrl,
+                              ]) {
+                                if (ctrl.text.trim().isNotEmpty) {
+                                  final v = CurrencyUtils.parseToDouble(ctrl.text);
+                                  ctrl.text = v > 0
+                                      ? CurrencyUtils.formatInputAmount(v, currency: code)
+                                      : '';
+                                }
+                              }
+                            });
                           },
                           borderRadius: BorderRadius.circular(tokens.radiusSm),
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOutQuart,
                             width: cardWidth,
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? tokens.accent.withValues(alpha: 0.16)
+                                  ? tokens.accent.withValues(alpha: 0.14)
                                   : tokens.bgSurface,
                               borderRadius: BorderRadius.circular(tokens.radiusSm),
                               border: Border.all(
-                                color: isSelected ? tokens.accent : tokens.borderHairline,
-                                width: isSelected ? 1.5 : 1.0,
+                                color: isSelected ? tokens.accent.withValues(alpha: 0.75) : tokens.borderSubtle,
+                                width: isSelected ? 1.3 : 1.0,
                               ),
                             ),
                             child: Column(
@@ -699,7 +741,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 TextField(
                   controller: _startingCashCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
+                  inputFormatters: [
+                    CurrencyInputFormatter(currency: _selectedCurrency),
+                  ],
+                  style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 18, fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
                     prefixText: '$_selectedCurrency ',
                     hintText: '0',
@@ -714,10 +759,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                     return ActionChip(
                       label: Text(
                         _formatQuickChip(amt),
-                        style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w700, color: tokens.accent),
+                        style: tokens.numericStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: tokens.accent),
                       ),
                       backgroundColor: tokens.bgSurface,
-                      side: BorderSide(color: tokens.borderHairline),
+                      side: BorderSide(color: tokens.borderSubtle),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _incrementController(_startingCashCtrl, amt),
                     );
@@ -739,7 +784,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 TextField(
                   controller: _startingBankCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
+                  inputFormatters: [
+                    CurrencyInputFormatter(currency: _selectedCurrency),
+                  ],
+                  style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
                     prefixText: '$_selectedCurrency ',
                     hintText: '0',
@@ -762,7 +810,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 TextField(
                   controller: _emergencyGoalCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: GoogleFonts.jetBrainsMono(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
+                  inputFormatters: [
+                    CurrencyInputFormatter(currency: _selectedCurrency),
+                  ],
+                  style: tokens.numericStyle(color: tokens.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
                   decoration: InputDecoration(
                     prefixText: '$_selectedCurrency ',
                     hintText: _selectedCurrency == 'IQD' ? 'e.g. 1500000' : 'e.g. 1500',
@@ -775,7 +826,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                   decoration: BoxDecoration(
                     color: tokens.bgSurface,
                     borderRadius: BorderRadius.circular(tokens.radiusSm),
-                    border: Border.all(color: tokens.borderHairline),
+                    border: Border.all(color: tokens.borderSubtle),
                   ),
                   child: Material(
                     color: Colors.transparent,
@@ -1019,14 +1070,14 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                       decoration: BoxDecoration(
                         color: tokens.bgSurface,
                         borderRadius: BorderRadius.circular(tokens.radiusSm),
-                        border: Border.all(color: tokens.borderHairline),
+                        border: Border.all(color: tokens.borderSubtle),
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
                           '${(i + 1).toString().padLeft(2, '0')}. ${_recoveryWords[i]}',
-                          style: GoogleFonts.jetBrainsMono(
+                          style: tokens.numericStyle(
                             color: tokens.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -1135,38 +1186,34 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                 ),
                 SizedBox(height: tokens.space4),
 
-                Container(
-                  decoration: BoxDecoration(
-                    color: tokens.bgSurface,
-                    borderRadius: BorderRadius.circular(tokens.radiusMd),
-                    border: Border.all(color: tokens.borderHairline),
-                  ),
+                LuminousCard(
+                  isHero: true,
                   child: Column(
                     children: [
                       _buildSummaryRow(
                         icon: Icons.person_outline,
                         label: 'Vault & Currency',
-                        value: '${_nameController.text.trim().isEmpty ? "Personal Vault" : _nameController.text.trim()} • $_selectedCurrency',
+                        value: '${_nameController.text.trim().isEmpty ? "Personal Vault" : _nameController.text.trim()} · $_selectedCurrency',
                         onEdit: () {
                           _isEditingFromSummary = true;
                           _transitionToStage(1);
                         },
                         tokens: tokens,
                       ),
-                      Divider(color: tokens.borderHairline, height: 1),
+                      Divider(color: tokens.borderSubtle, height: 1),
                       _buildSummaryRow(
                         icon: Icons.account_balance_wallet_outlined,
                         label: 'Starting Funds & Budgets',
                         value: totalOpeningCents > 0
-                            ? '${CurrencyUtils.format(totalOpeningCents, currency: _selectedCurrency)}${_createStarterEnvelopes ? " • 50/30/20 Envelopes" : ""}'
-                            : (_createStarterEnvelopes ? '0 Balance • Starter Envelopes Ready' : 'Starting at 0 Balance'),
+                            ? '${CurrencyUtils.format(totalOpeningCents, currency: _selectedCurrency)}${_createStarterEnvelopes ? " · 50/30/20 Envelopes" : ""}'
+                            : (_createStarterEnvelopes ? '0 Balance · Starter Envelopes Ready' : 'Starting at 0 Balance'),
                         onEdit: () {
                           _isEditingFromSummary = true;
                           _transitionToStage(2);
                         },
                         tokens: tokens,
                       ),
-                      Divider(color: tokens.borderHairline, height: 1),
+                      Divider(color: tokens.borderSubtle, height: 1),
                       _buildSummaryRow(
                         icon: Icons.fingerprint_rounded,
                         label: 'Unlock Protection',
@@ -1182,7 +1229,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
                         },
                         tokens: tokens,
                       ),
-                      Divider(color: tokens.borderHairline, height: 1),
+                      Divider(color: tokens.borderSubtle, height: 1),
                       _buildSummaryRow(
                         icon: Icons.vpn_key_outlined,
                         label: 'Recovery Phrase',
@@ -1260,6 +1307,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
   }
 
   Widget _buildStepIndicator(int current, int total, CashIOThemeExtension tokens) {
+    final target = (current / total).clamp(0.0, 1.0);
     return Row(
       children: [
         Text(
@@ -1274,12 +1322,27 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
         SizedBox(width: tokens.space3),
         Expanded(
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: current / total,
-              minHeight: 3,
-              backgroundColor: tokens.borderHairline,
-              valueColor: AlwaysStoppedAnimation<Color>(tokens.accent),
+            borderRadius: BorderRadius.circular(4),
+            child: Container(
+              height: 4,
+              color: tokens.bgSurfaceElevated,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0.0, end: target),
+                duration: const Duration(milliseconds: 520),
+                curve: Curves.easeOutQuart,
+                builder: (context, val, _) {
+                  return FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: val.clamp(0.0, 1.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: tokens.accent,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -1330,11 +1393,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(tokens.radiusSm),
-              border: Border.all(color: tokens.borderHairline),
+              border: Border.all(color: tokens.borderSubtle),
             ),
             child: Text(
               digit,
-              style: GoogleFonts.jetBrainsMono(
+              style: tokens.numericStyle(
                 color: tokens.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -1361,7 +1424,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen>
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(tokens.radiusSm),
-              border: Border.all(color: tokens.borderHairline),
+              border: Border.all(color: tokens.borderSubtle),
             ),
             child: Icon(Icons.backspace_outlined, size: 20, color: tokens.accent),
           ),

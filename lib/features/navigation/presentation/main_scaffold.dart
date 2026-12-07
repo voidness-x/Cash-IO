@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,10 +7,11 @@ import '../../envelopes/presentation/envelopes_screen.dart';
 import '../../forecast/presentation/forecast_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/cashio_logo.dart';
 
-/// Main application shell featuring a clean, symmetrically labeled 5-tab
-/// frosted floating navigation dock (`Wallets`, `Budgets`, `Home`, `Insights`, `Settings`)
-/// with smooth pop-up screen transitions (zero sliding).
+/// Main application shell featuring a clean, docked 5-tab navigation bar
+/// (`Wallets`, `Budgets`, `Home` with centered spinning `VaultOMark`, `Insights`, `Settings`)
+/// and slow, silky pop-up screen transitions (zero sliding).
 class MainScaffold extends StatefulWidget {
   final VoidCallback? onSwitchProfile;
 
@@ -53,123 +53,155 @@ class _MainScaffoldState extends State<MainScaffold> {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final disableAnim = MediaQuery.disableAnimationsOf(context);
-    final isHome = _currentIndex == 2;
 
     return Scaffold(
-      extendBody: true,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: AnimatedSwitcher(
-              duration: disableAnim ? Duration.zero : const Duration(milliseconds: 240),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                if (disableAnim) return child;
-                final scale = Tween<double>(begin: 0.955, end: 1.0).animate(
-                  CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-                );
-                return FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(scale: scale, child: child),
-                );
-              },
-              child: KeyedSubtree(
-                key: ValueKey<int>(_currentIndex),
-                child: _buildScreen(_currentIndex),
+      extendBody: false,
+      body: AnimatedSwitcher(
+        duration: disableAnim ? Duration.zero : const Duration(milliseconds: 360),
+        switchInCurve: Curves.easeOutQuart,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          if (disableAnim) return child;
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutQuart,
+          );
+          final scale = Tween<double>(begin: 0.97, end: 1.0).animate(curved);
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(scale: scale, child: child),
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey<int>(_currentIndex),
+          child: _buildScreen(_currentIndex),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        key: const ValueKey('floating_nav_bar'),
+        decoration: BoxDecoration(
+          color: tokens.bgSurface,
+          border: Border(
+            top: BorderSide(color: tokens.borderSubtle, width: 1.0),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                children: [
+                  _buildDockTab(
+                    tokens: tokens,
+                    key: const ValueKey('nav_tab_wallets'),
+                    index: 0,
+                    icon: Icons.account_balance_wallet_outlined,
+                    activeIcon: Icons.account_balance_wallet_rounded,
+                    label: 'Wallets',
+                  ),
+                  _buildDockTab(
+                    tokens: tokens,
+                    key: const ValueKey('nav_tab_budgets'),
+                    index: 1,
+                    icon: Icons.pie_chart_outline_rounded,
+                    activeIcon: Icons.pie_chart_rounded,
+                    label: 'Budgets',
+                  ),
+                  _buildCenterHomeTab(tokens: tokens),
+                  _buildDockTab(
+                    tokens: tokens,
+                    key: const ValueKey('nav_tab_forecast'),
+                    index: 3,
+                    icon: Icons.insights_outlined,
+                    activeIcon: Icons.insights_rounded,
+                    label: 'Insights',
+                  ),
+                  _buildDockTab(
+                    tokens: tokens,
+                    key: const ValueKey('nav_tab_settings'),
+                    index: 4,
+                    icon: Icons.tune_outlined,
+                    activeIcon: Icons.tune_rounded,
+                    label: 'Settings',
+                  ),
+                ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
 
-          // Detached Frosted Floating Pill Navigation Dock (Clear 5-Tab Standard Metaphor)
-          Positioned(
-            left: 14,
-            right: 14,
-            bottom: 12,
-            child: SafeArea(
-              top: false,
-              child: ClipRRect(
-                key: const ValueKey('floating_nav_bar'),
-                borderRadius: BorderRadius.circular(26),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: Container(
-                    height: 62,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: BoxDecoration(
-                      color: tokens.bgSurfaceGlass,
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(
-                        color: isHome
-                            ? tokens.accentGold.withValues(alpha: 0.38)
-                            : tokens.borderHairline,
-                        width: 1.0,
-                      ),
-                      boxShadow: [
+  Widget _buildCenterHomeTab({required CashIOThemeExtension tokens}) {
+    final isSelected = _currentIndex == 2;
+    return Expanded(
+      child: Semantics(
+        label: 'Home',
+        button: true,
+        selected: isSelected,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: const ValueKey('center_dashboard_o_button'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => _selectTab(2),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutQuart,
+              margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? tokens.accentGold.withValues(alpha: 0.14)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: isSelected
+                    ? [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.34),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
+                          color: tokens.accentGold.withValues(alpha: 0.14),
+                          blurRadius: 14,
+                          spreadRadius: 0,
                         ),
-                        if (isHome)
-                          BoxShadow(
-                            color: tokens.accentGold.withValues(alpha: 0.14),
-                            blurRadius: 16,
-                            offset: const Offset(0, 2),
-                          ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        _buildDockTab(
-                          tokens: tokens,
-                          key: const ValueKey('nav_tab_wallets'),
-                          index: 0,
-                          icon: Icons.account_balance_wallet_outlined,
-                          activeIcon: Icons.account_balance_wallet_rounded,
-                          label: 'Wallets',
-                        ),
-                        _buildDockTab(
-                          tokens: tokens,
-                          key: const ValueKey('nav_tab_budgets'),
-                          index: 1,
-                          icon: Icons.pie_chart_outline_rounded,
-                          activeIcon: Icons.pie_chart_rounded,
-                          label: 'Budgets',
-                        ),
-                        _buildDockTab(
-                          tokens: tokens,
-                          key: const ValueKey('center_dashboard_o_button'),
-                          index: 2,
-                          icon: Icons.home_outlined,
-                          activeIcon: Icons.home_rounded,
-                          label: 'Home',
-                          isPrimaryCenter: true,
-                        ),
-                        _buildDockTab(
-                          tokens: tokens,
-                          key: const ValueKey('nav_tab_forecast'),
-                          index: 3,
-                          icon: Icons.insights_outlined,
-                          activeIcon: Icons.insights_rounded,
-                          label: 'Insights',
-                        ),
-                        _buildDockTab(
-                          tokens: tokens,
-                          key: const ValueKey('nav_tab_settings'),
-                          index: 4,
-                          icon: Icons.tune_outlined,
-                          activeIcon: Icons.tune_rounded,
-                          label: 'Settings',
-                        ),
-                      ],
+                      ]
+                    : null,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedScale(
+                    scale: isSelected ? 1.06 : 0.96,
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutQuart,
+                    child: VaultOMark(
+                      size: 22,
+                      animate: true,
+                      color: isSelected ? tokens.accentGold : tokens.textTertiary,
+                      accentColor:
+                          isSelected ? tokens.accentChampagne : tokens.textSecondary,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 3),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Home',
+                      maxLines: 1,
+                      style: GoogleFonts.mukta(
+                        color: isSelected ? tokens.textPrimary : tokens.textTertiary,
+                        fontSize: 10,
+                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                        letterSpacing: 0.15,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -181,7 +213,6 @@ class _MainScaffoldState extends State<MainScaffold> {
     required IconData icon,
     required IconData activeIcon,
     required String label,
-    bool isPrimaryCenter = false,
   }) {
     final isSelected = _currentIndex == index;
     return Expanded(
@@ -193,30 +224,30 @@ class _MainScaffoldState extends State<MainScaffold> {
           color: Colors.transparent,
           child: InkWell(
             key: key,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             onTap: () => _selectTab(index),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutQuart,
               margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
               padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? tokens.accentGold.withValues(alpha: isPrimaryCenter ? 0.18 : 0.12)
+                    ? tokens.accentGold.withValues(alpha: 0.10)
                     : Colors.transparent,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   AnimatedScale(
-                    scale: isSelected ? 1.08 : 1.0,
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
+                    scale: isSelected ? 1.06 : 1.0,
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutQuart,
                     child: Icon(
                       isSelected ? activeIcon : icon,
                       color: isSelected ? tokens.accentChampagne : tokens.textTertiary,
-                      size: isPrimaryCenter ? 22 : 20,
+                      size: 20,
                     ),
                   ),
                   const SizedBox(height: 2),

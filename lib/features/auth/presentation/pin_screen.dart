@@ -336,17 +336,38 @@ class _PinAuthScreenState extends State<PinAuthScreen> with TickerProviderStateM
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    SizedBox(height: compactHeight ? tokens.space2 : tokens.space5),
+                    SizedBox(height: compactHeight ? 4 : tokens.space4),
 
                     // Top Brand & Status Section
                     Column(
                       children: [
-                        const CashIOLogo(
-                          fontSize: 30,
+                        Container(
+                          width: compactHeight ? 60 : 76,
+                          height: compactHeight ? 60 : 76,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                tokens.accent.withValues(alpha: 0.22),
+                                tokens.accent.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                          child: Center(
+                            child: VaultOMark(
+                              size: compactHeight ? 38 : 48,
+                              animate: true,
+                              duration: const Duration(milliseconds: 7200),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: compactHeight ? 4 : tokens.space2),
+                        CashIOLogo(
+                          fontSize: compactHeight ? 26 : 30,
                           animateO: true,
                           showSubtitle: false,
                         ),
-                        SizedBox(height: tokens.space2),
+                        SizedBox(height: compactHeight ? 4 : tokens.space2),
                         Text(
                           _lockoutSeconds > 0
                               ? 'SECURITY LOCKOUT ACTIVE • ${_lockoutSeconds}s'
@@ -470,7 +491,7 @@ class _PinAuthScreenState extends State<PinAuthScreen> with TickerProviderStateM
         color: isFilled ? tokens.accent : tokens.bgSurfaceElevated,
         shape: BoxShape.circle,
         border: Border.all(
-          color: isFilled ? tokens.accentChampagne : tokens.borderHairline,
+          color: isFilled ? tokens.accentChampagne : tokens.borderSubtle,
           width: 1.4,
         ),
         boxShadow: isFilled
@@ -569,7 +590,7 @@ class _PinAuthScreenState extends State<PinAuthScreen> with TickerProviderStateM
       semanticLabel: 'Digit $digit',
       child: Text(
         digit,
-        style: GoogleFonts.jetBrainsMono(
+        style: tokens.numericStyle(
           color: tokens.textPrimary,
           fontSize: 22,
           fontWeight: FontWeight.w700,
@@ -642,7 +663,7 @@ class _TactileKeypadButtonState extends State<_TactileKeypadButton> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(tokens.radiusSm),
               border: Border.all(
-                color: _isPressed ? tokens.accent : tokens.borderHairline,
+                color: _isPressed ? tokens.accent : tokens.borderSubtle,
                 width: 1.0,
               ),
             ),

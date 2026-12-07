@@ -86,10 +86,10 @@ class VaultSwitcherSheet extends StatefulWidget {
                     obscureText: true,
                     maxLength: 6,
                     autofocus: true,
-                    style: GoogleFonts.jetBrainsMono(
+                    style: tokens.numericStyle(
                       color: tokens.textPrimary,
                       fontSize: 18,
-                      letterSpacing: 6,
+                      fontWeight: FontWeight.w700,
                     ),
                     decoration: InputDecoration(
                       hintText: '••••••',
@@ -97,7 +97,7 @@ class VaultSwitcherSheet extends StatefulWidget {
                       fillColor: tokens.bgCanvas,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: tokens.borderHairline),
+                        borderSide: BorderSide(color: tokens.borderSubtle),
                       ),
                       errorText: pinError,
                     ),
@@ -190,7 +190,7 @@ class _VaultSwitcherSheetState extends State<VaultSwitcherSheet> {
               backgroundColor: tokens.bgSurface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: tokens.borderHairline),
+                side: BorderSide(color: tokens.borderSubtle),
               ),
               title: Row(
                 children: [
@@ -223,10 +223,10 @@ class _VaultSwitcherSheetState extends State<VaultSwitcherSheet> {
                     obscureText: true,
                     maxLength: 6,
                     autofocus: true,
-                    style: GoogleFonts.jetBrainsMono(
+                    style: tokens.numericStyle(
                       color: tokens.textPrimary,
                       fontSize: 18,
-                      letterSpacing: 6,
+                      fontWeight: FontWeight.w700,
                     ),
                     decoration: InputDecoration(
                       hintText: '••••••',
@@ -234,7 +234,7 @@ class _VaultSwitcherSheetState extends State<VaultSwitcherSheet> {
                       fillColor: tokens.bgCanvas,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(color: tokens.borderHairline),
+                        borderSide: BorderSide(color: tokens.borderSubtle),
                       ),
                       errorText: pinError,
                     ),
@@ -331,7 +331,7 @@ class _VaultSwitcherSheetState extends State<VaultSwitcherSheet> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: tokens.borderHairline),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -398,7 +398,7 @@ class _VaultSwitcherSheetState extends State<VaultSwitcherSheet> {
                     color: isActive ? tokens.accent.withValues(alpha: 0.08) : tokens.bgCanvas,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: isActive ? tokens.accent : tokens.borderHairline,
+                      color: isActive ? tokens.accent : tokens.borderSubtle,
                       width: isActive ? 1.5 : 1.0,
                     ),
                   ),

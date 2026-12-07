@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/models/finance_models.dart';
 import '../../../core/storage/vault_repository.dart';
+import '../../../core/utils/currency_input_formatter.dart';
 import '../../../core/utils/currency_utils.dart';
 
 /// User-friendly bottom sheet to quickly add cash / income into the vault
@@ -56,9 +57,10 @@ class _AddCashSheetState extends State<AddCashSheet> {
 
   void _addQuickAmount(int amount) {
     HapticFeedback.selectionClick();
-    final current = double.tryParse(_amountController.text.trim()) ?? 0;
+    final current = CurrencyUtils.parseToDouble(_amountController.text);
     final updated = current + amount;
-    _amountController.text = updated % 1 == 0 ? updated.toInt().toString() : updated.toStringAsFixed(2);
+    _amountController.text =
+        CurrencyUtils.formatInputAmount(updated, currency: widget.baseCurrency);
     _amountController.selection = TextSelection.fromPosition(
       TextPosition(offset: _amountController.text.length),
     );
@@ -246,15 +248,18 @@ class _AddCashSheetState extends State<AddCashSheet> {
                     child: TextField(
                       controller: _amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        CurrencyInputFormatter(currency: widget.baseCurrency),
+                      ],
                       autofocus: true,
-                      style: GoogleFonts.jetBrainsMono(
+                      style: tokens.numericStyle(
                         color: tokens.textPrimary,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                       ),
                       decoration: InputDecoration(
                         hintText: '0.00',
-                        hintStyle: GoogleFonts.jetBrainsMono(
+                        hintStyle: tokens.numericStyle(
                           color: tokens.textTertiary,
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
@@ -287,7 +292,7 @@ class _AddCashSheetState extends State<AddCashSheet> {
                     ),
                     child: Text(
                       _formatChip(inc),
-                      style: GoogleFonts.jetBrainsMono(
+                      style: tokens.numericStyle(
                         color: tokens.accentGold,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -473,9 +478,10 @@ class _SpendCashSheetState extends State<SpendCashSheet> {
 
   void _addQuickAmount(int amount) {
     HapticFeedback.selectionClick();
-    final current = double.tryParse(_amountController.text.trim()) ?? 0;
+    final current = CurrencyUtils.parseToDouble(_amountController.text);
     final updated = current + amount;
-    _amountController.text = updated % 1 == 0 ? updated.toInt().toString() : updated.toStringAsFixed(2);
+    _amountController.text =
+        CurrencyUtils.formatInputAmount(updated, currency: widget.baseCurrency);
     _amountController.selection = TextSelection.fromPosition(
       TextPosition(offset: _amountController.text.length),
     );
@@ -666,15 +672,18 @@ class _SpendCashSheetState extends State<SpendCashSheet> {
                     child: TextField(
                       controller: _amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [
+                        CurrencyInputFormatter(currency: widget.baseCurrency),
+                      ],
                       autofocus: true,
-                      style: GoogleFonts.jetBrainsMono(
+                      style: tokens.numericStyle(
                         color: tokens.textPrimary,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                       ),
                       decoration: InputDecoration(
                         hintText: '0.00',
-                        hintStyle: GoogleFonts.jetBrainsMono(
+                        hintStyle: tokens.numericStyle(
                           color: tokens.textTertiary,
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
@@ -707,7 +716,7 @@ class _SpendCashSheetState extends State<SpendCashSheet> {
                     ),
                     child: Text(
                       _formatSpendChip(inc),
-                      style: GoogleFonts.jetBrainsMono(
+                      style: tokens.numericStyle(
                         color: tokens.statusExpense,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -936,9 +945,13 @@ class _MoveMoneySheetState extends State<MoveMoneySheet> {
 
   void _addQuickAmount(int amount) {
     HapticFeedback.selectionClick();
-    final current = double.tryParse(_amountController.text.trim()) ?? 0;
+    final current = CurrencyUtils.parseToDouble(_amountController.text);
     final updated = current + amount;
-    _amountController.text = updated % 1 == 0 ? updated.toInt().toString() : updated.toStringAsFixed(2);
+    _amountController.text =
+        CurrencyUtils.formatInputAmount(updated, currency: widget.baseCurrency);
+    _amountController.selection = TextSelection.fromPosition(
+      TextPosition(offset: _amountController.text.length),
+    );
   }
 
   Future<void> _handleMove() async {
@@ -1089,14 +1102,17 @@ class _MoveMoneySheetState extends State<MoveMoneySheet> {
                       child: TextField(
                         controller: _amountController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        style: GoogleFonts.jetBrainsMono(
+                        inputFormatters: [
+                          CurrencyInputFormatter(currency: widget.baseCurrency),
+                        ],
+                        style: tokens.numericStyle(
                           color: tokens.textPrimary,
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                         ),
                         decoration: InputDecoration(
                           hintText: '0.00',
-                          hintStyle: GoogleFonts.jetBrainsMono(
+                          hintStyle: tokens.numericStyle(
                             color: tokens.textTertiary,
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
@@ -1128,7 +1144,7 @@ class _MoveMoneySheetState extends State<MoveMoneySheet> {
                       ),
                       child: Text(
                         label,
-                        style: GoogleFonts.jetBrainsMono(
+                        style: tokens.numericStyle(
                           color: tokens.accentGold,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,

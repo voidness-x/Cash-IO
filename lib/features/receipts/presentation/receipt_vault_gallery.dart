@@ -166,7 +166,7 @@ class _ReceiptVaultGalleryState extends State<ReceiptVaultGallery> {
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderHairline),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -197,7 +197,7 @@ class _ReceiptVaultGalleryState extends State<ReceiptVaultGallery> {
               ),
               Text(
                 CurrencyUtils.format(amountCents, currency: currency),
-                style: GoogleFonts.jetBrainsMono(
+                style: tokens.numericStyle(
                   color: tokens.accent,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,

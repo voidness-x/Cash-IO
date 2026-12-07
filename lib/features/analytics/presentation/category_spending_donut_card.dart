@@ -7,29 +7,36 @@ import '../../../core/storage/vault_repository.dart';
 import '../../../core/utils/currency_utils.dart';
 
 /// Interactive Category Spending Donut Chart Card with touch inspection
+/// and a clean ranked category breakdown.
 class CategorySpendingDonutCard extends StatefulWidget {
   final String currency;
+  final bool showHeader;
 
-  const CategorySpendingDonutCard({super.key, required this.currency});
+  const CategorySpendingDonutCard({
+    super.key,
+    required this.currency,
+    this.showHeader = true,
+  });
 
   @override
   State<CategorySpendingDonutCard> createState() => _CategorySpendingDonutCardState();
 }
 
-class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> with SingleTickerProviderStateMixin {
+class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _animController;
   late final Animation<double> _sweepAnimation;
   int? _hoveredIndex;
 
-  // Custom palette colors strictly following user requirements
+  // Calm, harmonious dark/light palette for category slices
   static const List<Color> _palette = [
-    Color(0xFF00ABB3), // Primary Teal
-    Color(0xFFEF4444), // Expense Red
-    Color(0xFF3C4048), // Slate
-    Color(0xFFB2B2B2), // Silver
-    Color(0xFF14B8A6), // Mint
-    Color(0xFFF59E0B), // Warm Amber
-    Color(0xFF64748B), // Slate Blue
+    Color(0xFF60A5FA), // Soft Sky Blue
+    Color(0xFFF87171), // Soft Coral
+    Color(0xFF34D399), // Calm Emerald
+    Color(0xFFFBBF24), // Warm Amber
+    Color(0xFFA78BFA), // Soft Lavender
+    Color(0xFF2DD4BF), // Mint Teal
+    Color(0xFF94A3B8), // Cool Slate
   ];
 
   @override
@@ -37,11 +44,11 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1050),
     );
     _sweepAnimation = CurvedAnimation(
       parent: _animController,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeOutQuart,
     );
     _animController.forward();
   }
@@ -50,6 +57,12 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
   void dispose() {
     _animController.dispose();
     super.dispose();
+  }
+
+  String _cleanName(String raw) {
+    return raw
+        .replaceFirst(RegExp(r'^(Expenses|Income):\s*', caseSensitive: false), '')
+        .trim();
   }
 
   @override
@@ -66,66 +79,62 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderHairline),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: tokens.borderSubtle),
       ),
-      padding: EdgeInsets.all(tokens.space5),
+      padding: EdgeInsets.all(tokens.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.pie_chart_outline_rounded, size: 16, color: tokens.accentGold),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'SPENDING BY CATEGORY',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.spaceGrotesk(
-                    color: tokens.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
+          if (widget.showHeader) ...[
+            Row(
+              children: [
+                Icon(Icons.pie_chart_outline_rounded, size: 16, color: tokens.accentGold),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'SPENDING BY CATEGORY',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.spaceGrotesk(
+                      color: tokens.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.0,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: tokens.bgSurfaceElevated,
-                  borderRadius: BorderRadius.circular(tokens.radiusPill),
-                ),
-                child: Text(
-                  '30 Days',
-                  style: GoogleFonts.mukta(
-                    color: tokens.textSecondary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: tokens.bgSurfaceElevated,
+                    borderRadius: BorderRadius.circular(tokens.radiusPill),
+                  ),
+                  child: Text(
+                    '30 Days',
+                    style: GoogleFonts.mukta(
+                      color: tokens.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: tokens.space4),
+              ],
+            ),
+            SizedBox(height: tokens.space4),
+          ],
 
           if (entries.isEmpty || totalSpentCents <= 0) ...[
             Container(
-              padding: EdgeInsets.all(tokens.space6),
+              padding: EdgeInsets.all(tokens.space5),
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  Icon(Icons.insights_rounded, size: 36, color: tokens.textTertiary),
+                  Icon(Icons.insights_rounded, size: 34, color: tokens.textTertiary),
                   const SizedBox(height: 8),
                   Text(
                     'No expenses recorded in the last 30 days',
+                    textAlign: TextAlign.center,
                     style: GoogleFonts.spaceGrotesk(
                       color: tokens.textSecondary,
                       fontSize: 13,
@@ -134,9 +143,9 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Tap "Spend" to log purchases and view your spending breakdown.',
+                    'Tap "Spend" on Home to log purchases and view your breakdown.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11),
+                    style: GoogleFonts.mukta(color: tokens.textTertiary, fontSize: 11.5),
                   ),
                 ],
               ),
@@ -145,8 +154,8 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
             // Donut Chart + Center Label
             Center(
               child: SizedBox(
-                width: 200,
-                height: 200,
+                width: 188,
+                height: 188,
                 child: AnimatedBuilder(
                   animation: _sweepAnimation,
                   builder: (context, _) {
@@ -154,7 +163,7 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
                       alignment: Alignment.center,
                       children: [
                         CustomPaint(
-                          size: const Size(200, 200),
+                          size: const Size(188, 188),
                           painter: _DonutChartPainter(
                             entries: entries,
                             totalCents: totalSpentCents,
@@ -165,14 +174,14 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
                         ),
                         // Center Readout
                         Padding(
-                          padding: const EdgeInsets.all(28.0),
+                          padding: const EdgeInsets.all(26.0),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 _hoveredIndex != null && _hoveredIndex! < entries.length
-                                    ? entries[_hoveredIndex!].key.toUpperCase()
-                                    : 'TOTAL OUTFLOW',
+                                    ? _cleanName(entries[_hoveredIndex!].key).toUpperCase()
+                                    : 'TOTAL SPENT',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.spaceGrotesk(
@@ -189,7 +198,7 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
                                   _hoveredIndex != null && _hoveredIndex! < entries.length
                                       ? CurrencyUtils.format(entries[_hoveredIndex!].value, currency: widget.currency)
                                       : CurrencyUtils.format(totalSpentCents, currency: widget.currency),
-                                  style: GoogleFonts.jetBrainsMono(
+                                  style: tokens.numericStyle(
                                     color: tokens.textPrimary,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
@@ -216,12 +225,10 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
             ),
             SizedBox(height: tokens.space4),
 
-            // Category Legend with Tap-to-Highlight
+            // Clean Ranked Category Breakdown
             Divider(color: tokens.borderSubtle, height: 1),
-            SizedBox(height: tokens.space3),
-            Wrap(
-              spacing: tokens.space2,
-              runSpacing: tokens.space2,
+            const SizedBox(height: 8),
+            Column(
               children: entries.asMap().entries.map((item) {
                 final idx = item.key;
                 final cat = item.value;
@@ -237,47 +244,59 @@ class _CategorySpendingDonutCardState extends State<CategorySpendingDonutCard> w
                     });
                   },
                   borderRadius: BorderRadius.circular(tokens.radiusSm),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutQuart,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: isSelected ? color.withValues(alpha: 0.18) : tokens.bgSurfaceElevated,
+                      color: isSelected
+                          ? color.withValues(alpha: 0.12)
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(tokens.radiusSm),
-                      border: Border.all(
-                        color: isSelected ? color : tokens.borderHairline,
-                        width: isSelected ? 1.5 : 1.0,
-                      ),
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 8,
-                          height: 8,
+                          width: 9,
+                          height: 9,
                           decoration: BoxDecoration(
                             color: color,
                             shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Flexible(
+                        const SizedBox(width: 10),
+                        Expanded(
                           child: Text(
-                            cat.key,
+                            _cleanName(cat.key),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.mukta(
                               color: isSelected ? tokens.textPrimary : tokens.textSecondary,
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${pct.toStringAsFixed(0)}%',
-                          style: GoogleFonts.jetBrainsMono(
-                            color: tokens.textTertiary,
-                            fontSize: 11,
+                          CurrencyUtils.format(cat.value, currency: widget.currency),
+                          style: tokens.numericStyle(
+                            color: tokens.textPrimary,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 34,
+                          child: Text(
+                            '${pct.toStringAsFixed(0)}%',
+                            textAlign: TextAlign.right,
+                            style: tokens.numericStyle(
+                              color: tokens.textTertiary,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -314,7 +333,7 @@ class _DonutChartPainter extends CustomPainter {
 
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width / 2) - 10;
-    const baseStrokeWidth = 24.0;
+    const baseStrokeWidth = 22.0;
     final totalSweep = 2 * pi * sweepProgress;
 
     double currentAngle = -pi / 2;
@@ -328,10 +347,9 @@ class _DonutChartPainter extends CustomPainter {
       final paint = Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = isHovered ? baseStrokeWidth + 6 : baseStrokeWidth
+        ..strokeWidth = isHovered ? baseStrokeWidth + 5 : baseStrokeWidth
         ..strokeCap = StrokeCap.butt;
 
-      // Draw arc with tiny gap if multiple entries
       final gap = entries.length > 1 ? 0.04 : 0.0;
       final actualSweep = max(0.0, sweepAngle - gap);
 

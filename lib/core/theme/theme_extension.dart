@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Cash-IO Modern Midnight Obsidian Titanium & Electric Gold/Cyan Design Tokens
 /// Features slightly rounded modern curves (10-22px) and high-contrast fintech aesthetics.
@@ -28,23 +29,42 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color.alphaBlend(color.withValues(alpha: 0.14), bgSurface),
+          Color.alphaBlend(color.withValues(alpha: 0.09), bgSurface),
           bgSurface,
         ],
       ),
       borderRadius: BorderRadius.circular(borderRadius ?? radiusMd),
       border: Border.all(
-        color: color.withValues(alpha: 0.55),
-        width: 1.2,
+        color: color.withValues(alpha: 0.22),
+        width: 1.0,
       ),
       boxShadow: [
         BoxShadow(
-          color: color.withValues(alpha: 0.22),
-          blurRadius: 20,
+          color: color.withValues(alpha: 0.12),
+          blurRadius: 24,
           spreadRadius: 0,
-          offset: const Offset(0, 4),
+          offset: const Offset(0, 8),
         ),
       ],
+    );
+  }
+
+  /// Crisp tabular sans-serif typography for financial amounts so columns
+  /// align cleanly without looking like a dense developer terminal.
+  TextStyle numericStyle({
+    Color? color,
+    double fontSize = 14,
+    FontWeight fontWeight = FontWeight.w700,
+    double? letterSpacing,
+    double? height,
+  }) {
+    return GoogleFonts.spaceGrotesk(
+      color: color ?? textPrimary,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: height,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
@@ -70,6 +90,7 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
   final Color statusIncomeBg;
   final Color statusExpense;
   final Color statusExpenseBg;
+  final Color statusNeeds;
   final Color statusNeutral;
   final Color statusLiability;
 
@@ -119,6 +140,7 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
     required this.statusIncomeBg,
     required this.statusExpense,
     required this.statusExpenseBg,
+    this.statusNeeds = const Color(0xFF60A5FA),
     required this.statusNeutral,
     required this.statusLiability,
     required this.textPrimary,
@@ -149,17 +171,18 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
     bgSurface: Color(0xFF3C4048),             // Charcoal Slate Surface (#3C4048)
     bgSurfaceElevated: Color(0xFF494E57),     // Elevated Slate Container
     bgSurfaceGlass: Color(0xCC3C4048),        // Frosted Slate Glass
-    borderHairline: Color(0x2BB2B2B2),        // Hairline Border from #B2B2B2
-    borderHighlight: Color(0x6600ABB3),       // Teal Luminous Edge
-    borderSubtle: Color(0x1AB2B2B2),          // Subdued Divider
+    borderHairline: Color(0x16E2E8F0),        // Soft ~8.5% hairline border
+    borderHighlight: Color(0x4400ABB3),       // Subtle luminous rim
+    borderSubtle: Color(0x0FE2E8F0),          // Ultra-soft internal divider (~6%)
     accentGold: Color(0xFF00ABB3),            // Teal Turquoise Primary Accent (#00ABB3)
     accentChampagne: Color(0xFF4DD0D7),       // Luminous Light Aqua Teal
     accentBrass: Color(0xFF007E85),           // Deep Cyan Accent
     accentGoldBg: Color(0x2600ABB3),          // Teal 15% opacity
-    statusIncome: Color(0xFF00ABB3),          // Teal (Surplus / Positive Assets)
-    statusIncomeBg: Color(0x2600ABB3),        // Teal 15% opacity
-    statusExpense: Color(0xFFEF4444),         // Crisp Red (Negative / Outflow / Deficit)
-    statusExpenseBg: Color(0x26EF4444),       // Red 15% opacity
+    statusIncome: Color(0xFF34D399),          // Calm Emerald Green (Income / Surplus / Savings)
+    statusIncomeBg: Color(0x2034D399),        // Emerald 12% opacity
+    statusExpense: Color(0xFFF87171),         // Soft Coral Red (Negative / Outflow / Wants)
+    statusExpenseBg: Color(0x20F87171),       // Coral 12% opacity
+    statusNeeds: Color(0xFF60A5FA),           // Calm Slate-Blue (Needs)
     statusNeutral: Color(0xFFB2B2B2),         // Silver Grey (#B2B2B2)
     statusLiability: Color(0xFFB2B2B2),       // Silver Grey
     textPrimary: Color(0xFFEAEAEA),           // Crisp Off-White (#EAEAEA)
@@ -175,17 +198,18 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
     bgSurface: Color(0xFFFFFFFF),             // Pure White Card Surface
     bgSurfaceElevated: Color(0xFFF3F4F6),     // Elevated Light Container
     bgSurfaceGlass: Color(0xE6FFFFFF),        // Frosted Light Glass
-    borderHairline: Color(0xFFB2B2B2),        // Silver Border (#B2B2B2)
+    borderHairline: Color(0x1F3C4048),        // Soft Charcoal hairline
     borderHighlight: Color(0xFF00ABB3),       // Teal Highlight Edge
-    borderSubtle: Color(0xFFE0E0E0),          // Subdued Divider
+    borderSubtle: Color(0x123C4048),          // Subdued Divider
     accentGold: Color(0xFF00ABB3),            // Teal Primary Accent
     accentChampagne: Color(0xFF007E85),       // Deep Teal
     accentBrass: Color(0xFF005B60),           // Dark Teal
     accentGoldBg: Color(0x1A00ABB3),
-    statusIncome: Color(0xFF00ABB3),          // Teal
-    statusIncomeBg: Color(0x1A00ABB3),
+    statusIncome: Color(0xFF16A34A),          // Crisp Emerald Green
+    statusIncomeBg: Color(0x1816A34A),
     statusExpense: Color(0xFFDC2626),         // Crisp Red
-    statusExpenseBg: Color(0x1ADC2626),
+    statusExpenseBg: Color(0x18DC2626),
+    statusNeeds: Color(0xFF2563EB),           // Clean Royal Blue (Needs)
     statusNeutral: Color(0xFF6B7280),
     statusLiability: Color(0xFF6B7280),
     textPrimary: Color(0xFF3C4048),           // Charcoal Text (#3C4048)
@@ -210,6 +234,7 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
     Color? statusIncomeBg,
     Color? statusExpense,
     Color? statusExpenseBg,
+    Color? statusNeeds,
     Color? statusNeutral,
     Color? statusLiability,
     Color? textPrimary,
@@ -247,6 +272,7 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
       statusIncomeBg: statusIncomeBg ?? this.statusIncomeBg,
       statusExpense: statusExpense ?? this.statusExpense,
       statusExpenseBg: statusExpenseBg ?? this.statusExpenseBg,
+      statusNeeds: statusNeeds ?? this.statusNeeds,
       statusNeutral: statusNeutral ?? this.statusNeutral,
       statusLiability: statusLiability ?? this.statusLiability,
       textPrimary: textPrimary ?? this.textPrimary,
@@ -290,6 +316,7 @@ class CashIOThemeExtension extends ThemeExtension<CashIOThemeExtension> {
       statusIncomeBg: Color.lerp(statusIncomeBg, other.statusIncomeBg, t)!,
       statusExpense: Color.lerp(statusExpense, other.statusExpense, t)!,
       statusExpenseBg: Color.lerp(statusExpenseBg, other.statusExpenseBg, t)!,
+      statusNeeds: Color.lerp(statusNeeds, other.statusNeeds, t)!,
       statusNeutral: Color.lerp(statusNeutral, other.statusNeutral, t)!,
       statusLiability: Color.lerp(statusLiability, other.statusLiability, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,

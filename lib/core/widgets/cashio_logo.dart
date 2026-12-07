@@ -79,6 +79,7 @@ class VaultOMark extends StatefulWidget {
   final bool animate;
   final Color? color;
   final Color? accentColor;
+  final Duration duration;
 
   const VaultOMark({
     super.key,
@@ -86,6 +87,7 @@ class VaultOMark extends StatefulWidget {
     this.animate = true,
     this.color,
     this.accentColor,
+    this.duration = const Duration(milliseconds: 7200),
   });
 
   @override
@@ -100,7 +102,7 @@ class _VaultOMarkState extends State<VaultOMark> with SingleTickerProviderStateM
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4200),
+      duration: widget.duration,
     );
     if (widget.animate) {
       _controller.repeat();

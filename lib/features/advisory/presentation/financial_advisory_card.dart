@@ -4,20 +4,22 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/storage/vault_repository.dart';
 import '../../../core/services/financial_advisory_service.dart';
-import '../../../core/utils/currency_utils.dart';
 import '../../../core/widgets/animated_money_bar.dart';
 
-/// Privacy-first on-device financial advisory and heuristics intelligence card
+/// Privacy-first on-device financial advisory card with distinct 50/30/20 colors
+/// and calm, plain-language guidance.
 class FinancialAdvisoryCard extends StatelessWidget {
   final VoidCallback? onOpenAnalytics;
   final VoidCallback? onOpenSavingsGoals;
   final VoidCallback? onOpenMoveBudget;
+  final bool showHeader;
 
   const FinancialAdvisoryCard({
     super.key,
     this.onOpenAnalytics,
     this.onOpenSavingsGoals,
     this.onOpenMoveBudget,
+    this.showHeader = true,
   });
 
   @override
@@ -27,7 +29,6 @@ class FinancialAdvisoryCard extends StatelessWidget {
     final advisory = FinancialAdvisoryService.instance;
 
     final ruleResult = advisory.evaluate503020Rule(repo);
-    final runway = advisory.evaluateEmergencyRunway(repo);
     final suggestions = advisory.generateSuggestions(repo);
     final topSuggestion = suggestions.isNotEmpty ? suggestions.first : null;
 
@@ -35,132 +36,65 @@ class FinancialAdvisoryCard extends StatelessWidget {
     final wantsPct = (ruleResult.wantsRatio * 100).toInt().clamp(0, 100);
     final savingsPct = (100 - needsPct - wantsPct).clamp(0, 100);
 
+    final needsColor = tokens.statusNeeds;
+    final wantsColor = tokens.statusExpense;
+    final savingsColor = tokens.statusIncome;
+
     return Container(
       decoration: BoxDecoration(
         color: tokens.bgSurface,
         borderRadius: BorderRadius.circular(tokens.radiusMd),
-        border: Border.all(color: tokens.borderHairline),
+        border: Border.all(color: tokens.borderSubtle),
       ),
       padding: EdgeInsets.all(tokens.space4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Bar
-          Row(
-            children: [
-              Icon(Icons.auto_awesome, size: 16, color: tokens.statusIncome),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'MONEY HEALTH',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.spaceGrotesk(
-                    color: tokens.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: tokens.statusIncome.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(tokens.radiusPill),
-                ),
-                child: Text(
-                  'On-Device',
-                  style: GoogleFonts.mukta(
-                    color: tokens.statusIncome,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: tokens.space3),
-
-          // 50/30/20 Left-to-Right Animated Bar + Wrap Legend
-          AnimatedSegmentedMoneyBar(
-            height: 7,
-            segments: [
-              if (needsPct > 0) MoneyBarSegment(weight: needsPct.toDouble(), color: tokens.statusIncome),
-              if (wantsPct > 0)
-                MoneyBarSegment(weight: wantsPct.toDouble(), color: tokens.statusExpense.withValues(alpha: 0.85)),
-              if (savingsPct > 0 || (needsPct == 0 && wantsPct == 0))
-                MoneyBarSegment(
-                  weight: (savingsPct > 0 ? savingsPct : 100).toDouble(),
-                  color: tokens.accentGold,
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              _buildRatioDot('Needs $needsPct%', tokens.statusIncome, tokens),
-              _buildRatioDot('Wants $wantsPct%', tokens.statusExpense, tokens),
-              _buildRatioDot('Savings $savingsPct%', tokens.accentGold, tokens),
-            ],
-          ),
-          SizedBox(height: tokens.space3),
-
-          // Runway & Solvency Quick Pill (surface elevation separates hierarchy — no redundant inner border)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: tokens.bgSurfaceElevated,
-              borderRadius: BorderRadius.circular(tokens.radiusSm),
-            ),
-            child: Row(
+          if (showHeader) ...[
+            Row(
               children: [
-                Icon(
-                  runway.tier == RunwayTier.critical
-                      ? Icons.warning_amber_rounded
-                      : Icons.shield_outlined,
-                  size: 16,
-                  color: runway.tier == RunwayTier.critical
-                      ? tokens.statusExpense
-                      : tokens.statusIncome,
-                ),
+                Icon(Icons.auto_awesome, size: 15, color: tokens.accentGold),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Safety Buffer: ${runway.runwayMonths.toStringAsFixed(1)} mo (${runway.tier.name.toUpperCase()})',
+                    'MONEY HEALTH',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.mukta(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      CurrencyUtils.formatCompact(
-                        runway.liquidAssetsCents,
-                        currency: repo.baseCurrency,
-                        showSymbol: true,
-                      ),
-                      style: GoogleFonts.jetBrainsMono(
-                        color: tokens.textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
+                    style: GoogleFonts.spaceGrotesk(
+                      color: tokens.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
                     ),
                   ),
                 ),
               ],
             ),
+            SizedBox(height: tokens.space3),
+          ],
+
+          // 50/30/20 Bar with 3 distinct colors (Needs Blue, Wants Coral, Savings Emerald)
+          AnimatedSegmentedMoneyBar(
+            height: 7,
+            segments: [
+              if (needsPct > 0) MoneyBarSegment(weight: needsPct.toDouble(), color: needsColor),
+              if (wantsPct > 0) MoneyBarSegment(weight: wantsPct.toDouble(), color: wantsColor),
+              if (savingsPct > 0 || (needsPct == 0 && wantsPct == 0))
+                MoneyBarSegment(
+                  weight: (savingsPct > 0 ? savingsPct : 100).toDouble(),
+                  color: savingsColor,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              _buildRatioDot('Needs $needsPct%', needsColor, tokens),
+              _buildRatioDot('Wants $wantsPct%', wantsColor, tokens),
+              _buildRatioDot('Savings $savingsPct%', savingsColor, tokens),
+            ],
           ),
 
           if (topSuggestion != null) ...[
@@ -168,7 +102,7 @@ class FinancialAdvisoryCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(tokens.space3),
               decoration: BoxDecoration(
-                color: _getSeverityColor(topSuggestion.severity, tokens).withValues(alpha: 0.10),
+                color: _getSeverityColor(topSuggestion.severity, tokens).withValues(alpha: 0.09),
                 borderRadius: BorderRadius.circular(tokens.radiusSm),
               ),
               child: Row(
@@ -188,8 +122,8 @@ class FinancialAdvisoryCard extends StatelessWidget {
                           topSuggestion.title,
                           style: GoogleFonts.spaceGrotesk(
                             color: tokens.textPrimary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -197,8 +131,8 @@ class FinancialAdvisoryCard extends StatelessWidget {
                           topSuggestion.description,
                           style: GoogleFonts.mukta(
                             color: tokens.textSecondary,
-                            fontSize: 12,
-                            height: 1.3,
+                            fontSize: 12.5,
+                            height: 1.35,
                           ),
                         ),
                         if (topSuggestion.actionLabel != null) ...[
@@ -224,14 +158,14 @@ class FinancialAdvisoryCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.spaceGrotesk(
-                                      color: tokens.statusIncome,
+                                      color: tokens.accentGold,
                                       fontWeight: FontWeight.w800,
-                                      fontSize: 11,
+                                      fontSize: 11.5,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                Icon(Icons.arrow_forward_rounded, size: 12, color: tokens.statusIncome),
+                                Icon(Icons.arrow_forward_rounded, size: 13, color: tokens.accentGold),
                               ],
                             ),
                           ),
@@ -253,16 +187,16 @@ class FinancialAdvisoryCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 7,
-          height: 7,
+          width: 8,
+          height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 5),
+        const SizedBox(width: 6),
         Text(
           label,
           style: GoogleFonts.mukta(
             color: tokens.textSecondary,
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),

@@ -116,7 +116,7 @@ class _ThemeCustomizerSheetState extends State<ThemeCustomizerSheet> {
                     color: tokens.bgSurface,
                     borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                     border: Border(
-                      top: BorderSide(color: tokens.borderHairline, width: 1.0),
+                      top: BorderSide(color: tokens.borderSubtle, width: 1.0),
                     ),
                   ),
                   child: Column(
@@ -132,7 +132,7 @@ class _ThemeCustomizerSheetState extends State<ThemeCustomizerSheet> {
                                 width: 42,
                                 height: 4,
                                 decoration: BoxDecoration(
-                                  color: tokens.borderHairline,
+                                  color: tokens.borderSubtle,
                                   borderRadius: BorderRadius.circular(tokens.radiusPill),
                                 ),
                               ),
@@ -155,7 +155,7 @@ class _ThemeCustomizerSheetState extends State<ThemeCustomizerSheet> {
                                         ),
                                       ),
                                       Text(
-                                        'Preview live, then tap Confirm to save',
+                                        'Preview live, then tap Confirm to match app & icon theme',
                                         style: GoogleFonts.mukta(
                                           color: tokens.textSecondary,
                                           fontSize: 13,
@@ -208,7 +208,7 @@ class _ThemeCustomizerSheetState extends State<ThemeCustomizerSheet> {
                                     const SizedBox(height: 6),
                                     Text(
                                       '\$4,250.00',
-                                      style: GoogleFonts.spaceGrotesk(
+                                      style: tokens.numericStyle(
                                         color: tokens.textPrimary,
                                         fontSize: 26,
                                         fontWeight: FontWeight.w800,
@@ -281,7 +281,7 @@ class _ThemeCustomizerSheetState extends State<ThemeCustomizerSheet> {
                                             : tokens.bgSurfaceElevated,
                                         borderRadius: BorderRadius.circular(tokens.radiusSm),
                                         border: Border.all(
-                                          color: selected ? preset.accentColor : tokens.borderHairline,
+                                          color: selected ? preset.accentColor : tokens.borderSubtle,
                                           width: selected ? 1.5 : 1.0,
                                         ),
                                       ),
@@ -405,7 +405,7 @@ class _ThemeCustomizerSheetState extends State<ThemeCustomizerSheet> {
                                         color: pair.$3,
                                         borderRadius: BorderRadius.circular(tokens.radiusSm),
                                         border: Border.all(
-                                          color: isCurrent ? active.accentColor : tokens.borderHairline,
+                                          color: isCurrent ? active.accentColor : tokens.borderSubtle,
                                           width: isCurrent ? 1.5 : 1.0,
                                         ),
                                       ),
@@ -540,7 +540,7 @@ class _ThemeCustomizerSheetState extends State<ThemeCustomizerSheet> {
             color: selected ? tokens.accentGoldBg : tokens.bgSurfaceElevated,
             borderRadius: BorderRadius.circular(tokens.radiusSm),
             border: Border.all(
-              color: selected ? tokens.accentGold : tokens.borderHairline,
+              color: selected ? tokens.accentGold : tokens.borderSubtle,
               width: selected ? 1.4 : 1.0,
             ),
           ),

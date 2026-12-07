@@ -1,8 +1,10 @@
 package com.cashio.app.cash_io
 
 import android.app.DownloadManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -20,7 +22,18 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val OTA_CHANNEL = "com.cashio.app/ota_installer"
         private const val BIOMETRIC_CHANNEL = "com.cashio.app/biometrics"
+        private const val APP_ICON_CHANNEL = "com.cashio.app/app_icon"
         private val SAFE_FILENAME_REGEX = Regex("^[A-Za-z0-9._-]+\\.apk$")
+        private val ICON_ALIAS_MAP = mapOf(
+            "indigo" to "IconIndigo",
+            "teal" to "IconTeal",
+            "emerald" to "IconEmerald",
+            "blue" to "IconBlue",
+            "amber" to "IconAmber",
+            "amethyst" to "IconAmethyst",
+            "rose" to "IconRose",
+            "frost" to "IconFrost"
+        )
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -309,7 +322,7 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                             result.success(
                                 mapOf(
-                                    "versionName" to (pInfo.versionName ?: "3.1.1"),
+                                    "versionName" to (pInfo.versionName ?: "4.1.0"),
                                     "versionCode" to vCode,
                                     "supportedAbis" to Build.SUPPORTED_ABIS.toList()
                                 )
@@ -322,6 +335,77 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // 3. Dynamic Theme-Matched Launcher Icon Channel
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_ICON_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setLauncherIcon" -> {
+                        val iconKey = call.argument<String>("iconKey")
+                        val targetAlias = if (iconKey != null) ICON_ALIAS_MAP[iconKey] else null
+                        if (targetAlias == null) {
+                            result.error("ERR_INVALID_ICON_KEY", "Unknown iconKey: $iconKey", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val active = getCurrentActiveIconKey()
+                            if (active == iconKey) {
+                                result.success(true)
+                                return@setMethodCallHandler
+                            }
+
+                            val pkg = applicationContext.packageName
+                            val pm = applicationContext.packageManager
+                            val targetComponent = ComponentName(pkg, "$pkg.$targetAlias")
+
+                            // Enable target alias first so launcher always sees an enabled entry.
+                            pm.setComponentEnabledSetting(
+                                targetComponent,
+                                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                                PackageManager.DONT_KILL_APP
+                            )
+
+                            // Disable all other launcher icon aliases.
+                            for ((key, aliasName) in ICON_ALIAS_MAP) {
+                                if (key == iconKey) continue
+                                val comp = ComponentName(pkg, "$pkg.$aliasName")
+                                val state = pm.getComponentEnabledSetting(comp)
+                                if (state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                                    pm.setComponentEnabledSetting(
+                                        comp,
+                                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                        PackageManager.DONT_KILL_APP
+                                    )
+                                }
+                            }
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("ERR_SET_ICON", e.message, null)
+                        }
+                    }
+
+                    "getActiveLauncherIcon" -> {
+                        result.success(getCurrentActiveIconKey())
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun getCurrentActiveIconKey(): String {
+        val pkg = applicationContext.packageName
+        val pm = applicationContext.packageManager
+        for ((key, aliasName) in ICON_ALIAS_MAP) {
+            val state = pm.getComponentEnabledSetting(ComponentName(pkg, "$pkg.$aliasName"))
+            if (state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                return key
+            }
+            if (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && key == "indigo") {
+                return key
+            }
+        }
+        return "indigo"
     }
 
     private fun computeUriSha256Hex(uri: Uri): String {

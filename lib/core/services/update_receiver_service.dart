@@ -293,11 +293,11 @@ class UpdateReceiverService extends ChangeNotifier {
   /// Compile-time version injected via `--dart-define` in CI releases
   static const String compiledVersion = String.fromEnvironment(
     'CASHIO_APP_VERSION',
-    defaultValue: '4.0.0',
+    defaultValue: '4.1.0',
   );
   static const int compiledBuild = int.fromEnvironment(
     'CASHIO_BUILD_NUMBER',
-    defaultValue: 40000,
+    defaultValue: 40100,
   );
 
   /// Official upstream repository and release endpoints for Cash-IO
