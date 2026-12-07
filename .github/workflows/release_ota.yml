@@ -67,7 +67,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -202,7 +202,7 @@ jobs:
         run: rm -f "$RUNNER_TEMP/cashio-release.jks"
 
       - name: Upload Android & Web Release Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-android-web
           path: dist-android/*
@@ -242,7 +242,7 @@ jobs:
           zip -qry "dist-ios/cashio-${{ needs.prepare-metadata.outputs.tag }}-ios-unsigned.ipa" Payload
 
       - name: Upload iOS IPA Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-ios
           path: dist-ios/*
@@ -259,7 +259,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download All Built Platform Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-bundle
           merge-multiple: true
@@ -342,7 +342,7 @@ jobs:
           cat SHA256SUMS.txt
 
       - name: Upload Signed Bundle Artifacts to Run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cashio-complete-release-${{ needs.prepare-metadata.outputs.tag }}
           path: release-bundle/*
